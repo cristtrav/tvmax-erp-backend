@@ -197,7 +197,7 @@ export class SifenApiUtilService {
     public async consultarDTE(factura: DTE): Promise<ConsultaDTEResponse> {
         const response = await setApi.consulta(
             new Date().getTime(),
-            await this.dteXmlStorageSrv.getCdc(factura),
+            factura.cdc,
             this.sifenUtilSrv.getAmbiente(),
             this.sifenUtilSrv.getCertData().certFullPath,
             this.sifenUtilSrv.getCertData().certPassword

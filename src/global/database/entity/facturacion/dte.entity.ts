@@ -14,7 +14,7 @@ export class DTE {
     id: number;
 
     //Código de Control. Referencia al archivo XML en disco (ver DteXmlStorageService)
-    @Column({name: 'cdc', type: 'varchar', length: 44})
+    @Column({name: 'cdc', type: 'varchar', length: 44, nullable: false})
     cdc: string;
 
     @Column({name: 'firmado', nullable: false, default: false})

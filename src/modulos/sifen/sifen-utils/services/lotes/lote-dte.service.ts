@@ -11,7 +11,6 @@ import { LoteView } from '@database/view/facturacion/lote.view';
 import { DetalleLote } from '@database/entity/facturacion/lote-detalle.entity';
 import { LoteDetalleView } from '@database/view/facturacion/lote-detalle.view';
 import { ResultadoProcesamientoLoteType } from '../../types/lotes/resultado-procesamiento-lote.type';
-import { DteXmlStorageService } from '../dte/dte-xml-storage.service';
 import { NotaCredito } from '@database/entity/facturacion/nota-credito.entity';
 import { EventoAuditoriaUtil } from '@globalutil/evento-auditoria-util';
 import { NotaCreditoDetalle } from '@database/entity/facturacion/nota-credito-detalle.entity';
@@ -44,7 +43,6 @@ export class LoteDteService {
         private notaCreditoDetalleRepo: Repository<NotaCreditoDetalle>,
         @InjectRepository(Cuota)
         private cuotaRepo: Repository<Cuota>,
-        private dteXmlStorageSrv: DteXmlStorageService,
         private datasource: DataSource
     ){}
 
@@ -238,7 +236,7 @@ export class LoteDteService {
                     const oldDte = { ... dte };
                     console.log(`Procesar DTE ${dte.id}`);
 
-                    const cdc = await this.dteXmlStorageSrv.getCdc(dte);
+                    const cdc = dte.cdc;
                     const resultadoProc = respuestaLote.resultados.find(r => r.cdc == cdc)
                     console.log('Resultado procesamiento para factura', resultadoProc);
                     if(resultadoProc == null){

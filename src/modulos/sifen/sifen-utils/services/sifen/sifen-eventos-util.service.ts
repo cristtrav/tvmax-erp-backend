@@ -7,7 +7,6 @@ import { Repository } from 'typeorm';
 import { SifenUtilService } from './sifen-util.service';
 import xmlgen from 'facturacionelectronicapy-xmlgen';
 import xmlsign from 'facturacionelectronicapy-xmlsign';
-import { DteXmlStorageService } from '../dte/dte-xml-storage.service';
 import { DteUtilsService } from '../dte/dte-utils.service';
 import { NotaCredito } from '@database/entity/facturacion/nota-credito.entity';
 
@@ -15,7 +14,6 @@ import { NotaCredito } from '@database/entity/facturacion/nota-credito.entity';
 export class SifenEventosUtilService {
 
     constructor(
-        private dteXmlStorageSrv: DteXmlStorageService,
         private dteUtilsSrv: DteUtilsService,
         private sifenUtilSrv: SifenUtilService,
         @InjectRepository(VentaView)
@@ -28,7 +26,7 @@ export class SifenEventosUtilService {
 
     public async getCancelacionFactura(idevento: number, factura: DTE): Promise<string>{
         const data = {
-            cdc: await this.dteXmlStorageSrv.getCdc(factura),
+            cdc: factura.cdc,
             motivo: 'Cancelación de CDC'
         }
         console.log("Anulacion DATA", data);
@@ -40,7 +38,7 @@ export class SifenEventosUtilService {
 
     public async getCancelacionNotaCredito(idevento: number, dte: DTE): Promise<string>{
         const data = {
-            cdc: await this.dteXmlStorageSrv.getCdc(dte),
+            cdc: dte.cdc,
             motivo: 'Cancelación de CDC'
         }
         console.log("Anulacion DATA", data);

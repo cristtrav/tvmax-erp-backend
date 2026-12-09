@@ -1,6 +1,6 @@
 # Plan de transición: XML de `facturacion.dte` a archivos en disco
 
-- **Estado:** Propuesta (sin implementar)
+- **Estado:** Fases 0 a 3 completadas; fase 4 implementada (pendiente de deploy)
 - **Rama:** `refactor/factura-electronica`
 - **Fecha:** 2026-10-28
 
@@ -165,7 +165,8 @@ Reglas de `guardar()`:
 5. Si existe con **otro** contenido, lanza un error. Nunca sobrescribe un
    documento firmado.
 
-**Respaldo de lectura durante la transición** (se elimina en la fase 4): si el
+**Respaldo de lectura durante la transición** (eliminado en la fase 4, 2026-12-09;
+ahora `leer()` y `getRutaArchivo()` lanzan un error si el archivo no existe): si el
 archivo no existe, `leer()` lee `xml` de la base por `id`, escribe el archivo,
 completa `cdc` si falta y deja un aviso en el log.
 
@@ -203,8 +204,8 @@ Ajustes respecto a lo planeado:
 
 - Los usos que solo necesitan el CDC llaman a `DteXmlStorageService.getCdc(dte)`,
   que devuelve `dte.cdc` sin leer archivos ni la base. Solo si `cdc` está vacío
-  (DTE creados durante el deploy) lo obtiene del XML. En la fase 4 se
-  reemplaza por `dte.cdc`.
+  (DTE creados durante el deploy) lo obtiene del XML. **Fase 4:** reemplazado
+  por `dte.cdc` y `getCdc()` eliminado.
 - El KUDE usa `getRutaArchivo(dte)`, que asegura que el archivo exista
   (recuperándolo de la base si falta) antes de pasar la ruta al jar.
 - El email adjunta el XML con `content: await storage.leer(dte)` en lugar de
@@ -372,17 +373,20 @@ escape entre los pasos.
 
 ### Fase 3 — Período de verificación (sugerido: 30 días)
 
-- [ ] `--verificar` sin errores.
-- [ ] `SELECT count(*) FROM facturacion.dte WHERE cdc IS NULL;` → 0
-- [ ] Ningún aviso del respaldo de lectura en los logs de pm2.
-- [ ] Probar en producción: descargar el XML (`/ventas/:id/dte` y la nota de
+- [x] `--verificar` sin errores.
+- [x] `SELECT count(*) FROM facturacion.dte WHERE cdc IS NULL;` → 0
+- [x] Ningún aviso del respaldo de lectura en los logs de pm2.
+- [x] Probar en producción: descargar el XML (`/ventas/:id/dte` y la nota de
       crédito), generar el KUDE, enviar un email, enviar y consultar un lote,
       cancelar, emitir una nota de crédito y editar una venta (regeneración).
-- [ ] Confirmar que el respaldo de la carpeta funciona (restaurar un archivo de prueba).
+- [x] Confirmar que el respaldo de la carpeta funciona (restaurar un archivo de prueba).
 
 ### Fase 4 — Limpieza (segunda migración TypeORM)
 
-Archivo: `typeorm/migrations/<timestamp>-eliminar-columna-xml-dte.ts`
+Archivo: `typeorm/migrations/1796827260019-eliminar-columna-xml-dte.ts`
+
+**Estado: implementado y probado (2026-12-09).** El `up` se detiene con un error
+si queda algún DTE con `cdc` NULL.
 
 ```sql
 -- up
@@ -396,10 +400,62 @@ ALTER TABLE facturacion.dte ADD COLUMN xml xml;
 ALTER TABLE facturacion.dte ALTER COLUMN cdc DROP NOT NULL;
 ```
 
-- Quitar el respaldo de lectura de `DteXmlStorageService`.
-- Correr **a mano**, en horario de poco uso: `VACUUM FULL facturacion.dte;`
-  (bloquea la tabla y no puede ir dentro de una migración, porque TypeORM las
-  ejecuta en una transacción). Recupera unos 670 MB.
+Cambios en el código:
+
+- `DteXmlStorageService`: se quitó el respaldo de lectura (`recuperarDesdeBaseDatos`,
+  `getCdc` y la dependencia de `DataSource`). `leer()` y `getRutaArchivo()` fallan
+  si el archivo no existe.
+- Los usos de `getCdc(dte)` pasan a `dte.cdc` (`sifen-api-util`, `lote-dte`,
+  `sifen-eventos-util`, `nota-credito-electronica-utils`).
+- Entidad `DTE`: `cdc` con `nullable: false`.
+- Script `exportar-xml-dte.ts`: detecta si existe la columna `xml`. Sin ella,
+  `--verificar` comprueba que cada DTE tenga su archivo con el CDC correcto,
+  `--huerfanos` usa la columna `cdc`, la exportación no hace nada y
+  `--restaurar` termina con código 2 pidiendo revertir antes la migración.
+
+Pruebas (copia de 2.000 DTE en una base temporal):
+
+| Prueba | Resultado |
+|---|---|
+| `up` con un `cdc` NULL | Se niega; la exportación lo completa y luego `up` aplica |
+| `--verificar` sin columna `xml` | 2.000 procesados, 0 errores |
+| `--huerfanos` sin columna `xml` | Funciona usando `cdc` |
+| `--restaurar` sin columna `xml` | Código 2, indica revertir la migración |
+| `down` + `--restaurar` | 2.000 XML restaurados, idénticos a los originales (mismo hash) |
+
+Prueba sobre una copia de la base de producción (2026-12-09: 112.975 DTE, 6.309 ya
+sin `xml`) con la carpeta `DTE_XML_FOLDER` copiada de producción:
+
+| Prueba | Resultado |
+|---|---|
+| `npm run migration:run` | ~9 s en total (incluye el arranque de ts-node) |
+| `--verificar` sin columna `xml` | 112.975 procesados, 0 errores |
+| `--huerfanos` | 51 archivos sin DTE: 45 creados después del dump y 6 CDC anteriores de DTE regenerados |
+| Entidad `DTE` + `DteXmlStorageService` | `find()` de 112.975 DTE en ~1 s; `leer()` y `getRutaArchivo()` de todos, 0 errores |
+| `migration:revert` + `--restaurar` | 112.975 restaurados en 133 s, idénticos byte a byte a los archivos |
+| `VACUUM FULL facturacion.dte` | < 1 s; la tabla queda en 29 MB (874 MB en producción) |
+
+Nota: en una base restaurada con `pg_dump`, `--verificar` antes de la fase 4 marca
+todos los DTE como «contenido distinto». El `COPY` de `pg_dump` exporta la columna
+`xml` con la función de salida de PostgreSQL, que quita `encoding="UTF-8"` de la
+declaración; el resto del documento es idéntico. En producción no ocurre: allí
+`xml::text` devuelve el texto tal como se guardó, igual al archivo.
+
+Orden de ejecución en producción:
+
+| Paso | Momento | Acción |
+|---|---|---|
+| 1 | Antes del deploy | `npm run dte:exportar-xml -- --verificar` y `SELECT count(*) FROM facturacion.dte WHERE cdc IS NULL;` → 0 |
+| 2 | Deploy | Merge a `master`. El pipeline corre la migración, el build y el reinicio. |
+| 3 | Después | `npm run dte:exportar-xml -- --verificar` (ya sin columna `xml`) |
+| 4 | Horario de poco uso | **A mano:** `VACUUM FULL facturacion.dte;` (bloquea la tabla y no puede ir dentro de una migración, porque TypeORM las ejecuta en una transacción). Recupera unos 670 MB. |
+
+Durante el build del paso 2 el código anterior sigue atendiendo con la columna
+`xml` ya eliminada. No la usa (la entidad ya no la mapea), pero su respaldo de
+lectura fallaría si faltara algún archivo; la fase 3 confirmó que no ocurre.
+
+Vuelta atrás: `npm run migration:revert`, luego `npm run dte:exportar-xml -- --restaurar`,
+y desplegar el código anterior a la fase 4.
 
 ### Fase 5 — Opcional: limpieza de la auditoría (31 GB)
 

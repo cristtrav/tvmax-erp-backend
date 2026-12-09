@@ -96,7 +96,7 @@ export class NotaCreditoElectronicaUtilsService {
         return {
             formato: 1,
             tipo: 5,
-            cdc: await this.dteXmlStorageSrv.getCdc(dteAsoc),
+            cdc: dteAsoc.cdc,
             establecimiento: talonView.codestablecimiento.toString().padStart(3, '0'),
             punto: talonView.codpuntoemision.toString().padStart(3, '0'),
             numero: venta.nroFactura.toString().padStart(7,'0'),

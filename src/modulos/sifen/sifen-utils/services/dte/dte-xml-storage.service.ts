@@ -3,7 +3,6 @@ import { HttpException, HttpStatus, Injectable, Logger, LoggerService, OnModuleI
 import { randomUUID } from 'crypto';
 import { mkdir, readFile, rename, stat, unlink, writeFile } from 'fs/promises';
 import { dirname } from 'path';
-import { DataSource } from 'typeorm';
 import { DteXmlRutaUtil } from './dte-xml-ruta.util';
 import { DteXmlUtilsService } from './dte-xml-utils.service';
 
@@ -18,8 +17,7 @@ export class DteXmlStorageService implements OnModuleInit {
     private readonly logger: LoggerService = new Logger(DteXmlStorageService.name);
 
     constructor(
-        private dteXmlUtilsSrv: DteXmlUtilsService,
-        private datasource: DataSource
+        private dteXmlUtilsSrv: DteXmlUtilsService
     ){}
 
     onModuleInit() {
@@ -67,66 +65,24 @@ export class DteXmlStorageService implements OnModuleInit {
     }
 
     public async leer(dte: DTE): Promise<string> {
-        if(dte.cdc != null){
-            const contenido = await this.leerArchivo(this.getRuta(dte.cdc));
-            if(contenido != null) return contenido.toString('utf-8');
-        }
-        return await this.recuperarDesdeBaseDatos(dte);
+        const contenido = await this.leerArchivo(this.getRuta(dte.cdc));
+        if(contenido == null) throw this.errorArchivoNoEncontrado(dte);
+        return contenido.toString('utf-8');
     }
 
     /**
-     * Ruta del archivo XML del DTE, asegurando que exista en disco.
+     * Ruta del archivo XML del DTE, verificando que exista en disco.
      */
     public async getRutaArchivo(dte: DTE): Promise<string> {
-        if(dte.cdc != null && await this.existeArchivo(this.getRuta(dte.cdc))) return this.getRuta(dte.cdc);
-        await this.recuperarDesdeBaseDatos(dte);
-        return this.getRuta(dte.cdc);
+        const ruta = this.getRuta(dte.cdc);
+        if(!await this.existeArchivo(ruta)) throw this.errorArchivoNoEncontrado(dte);
+        return ruta;
     }
 
-    /**
-     * TRANSICIÓN: si la columna cdc aún no está completa, lo obtiene del XML.
-     * En la fase 4 (cdc NOT NULL) se reemplaza por dte.cdc.
-     */
-    public async getCdc(dte: DTE): Promise<string> {
-        if(dte.cdc == null) await this.recuperarDesdeBaseDatos(dte);
-        return dte.cdc;
-    }
-
-    /**
-     * TRANSICIÓN: eliminar en la fase 4, junto con la columna facturacion.dte.xml.
-     * Para DTE que aún no tienen su archivo en disco (por ej. creados durante el deploy):
-     * lee el XML de la base de datos, escribe el archivo y completa la columna cdc.
-     */
-    private async recuperarDesdeBaseDatos(dte: DTE): Promise<string> {
-        const [fila] = await this.datasource.query(
-            `SELECT xml::text AS xml FROM facturacion.dte WHERE id = $1`,
-            [dte.id]
-        );
-        if(fila?.xml == null) throw new HttpException({
-            message: `No se encontró el XML del DTE «${dte.id}» (CDC: ${dte.cdc ?? 'sin CDC'})`
+    private errorArchivoNoEncontrado(dte: DTE): HttpException {
+        return new HttpException({
+            message: `No se encontró el XML del DTE «${dte.id}» (CDC: ${dte.cdc})`
         }, HttpStatus.INTERNAL_SERVER_ERROR);
-
-        this.logger.warn(`DTE ${dte.id}: XML no encontrado en disco, se recupera desde la base de datos`);
-        const cdc = await this.guardar(fila.xml);
-
-        if(dte.cdc != null && dte.cdc != cdc) throw new HttpException({
-            message: `El CDC del DTE «${dte.id}» (${dte.cdc}) no coincide con el de su XML (${cdc})`
-        }, HttpStatus.INTERNAL_SERVER_ERROR);
-
-        if(dte.cdc == null){
-            //SKIP LOCKED: no espera si la fila está bloqueada por otra transacción
-            //(por ej. la del propio llamador). En ese caso lo completa el script de exportación.
-            await this.datasource.query(`
-                UPDATE facturacion.dte SET cdc = $2
-                WHERE id = (
-                    SELECT id FROM facturacion.dte
-                    WHERE id = $1 AND cdc IS NULL
-                    FOR UPDATE SKIP LOCKED
-                )
-            `, [dte.id, cdc]);
-            dte.cdc = cdc;
-        }
-        return fila.xml;
     }
 
     private getCarpetaBase(): string {

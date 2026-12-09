@@ -10,6 +10,9 @@
  *
  * La carpeta de destino se lee de DTE_XML_FOLDER, en el .env de la raíz del proyecto.
  * Es idempotente: puede ejecutarse varias veces y retomarse si se interrumpe.
+ *
+ * Después de la fase 4 (columna xml eliminada) solo tienen sentido --verificar y --huerfanos.
+ * --restaurar requiere revertir antes esa migración (npm run migration:revert).
  */
 import { config } from 'dotenv';
 import { createHash } from 'crypto';
@@ -28,6 +31,11 @@ interface FilaDte {
     xml: string | null;
     cdc_xml: string | null;
     cdc: string | null;
+}
+
+interface Columnas {
+    cdc: boolean;
+    xml: boolean;
 }
 
 interface Resumen {
@@ -95,14 +103,23 @@ async function main(){
 
     const inicio = Date.now();
     try{
-        const tieneColumnaCdc = await existeColumnaCdc(datasource);
-        if(!tieneColumnaCdc) console.log('La columna facturacion.dte.cdc aún no existe (migración de la fase 1 pendiente)');
+        const columnas: Columnas = {
+            cdc: await existeColumna(datasource, 'cdc'),
+            xml: await existeColumna(datasource, 'xml')
+        };
+        if(!columnas.cdc) console.log('La columna facturacion.dte.cdc aún no existe (migración de la fase 1 pendiente)');
+        if(!columnas.xml) console.log('La columna facturacion.dte.xml ya fue eliminada (migración de la fase 4 aplicada)');
+        if(modo == 'restaurar' && !columnas.xml){
+            console.error('Para restaurar, revertir primero la migración de la fase 4: npm run migration:revert');
+            process.exitCode = 2;
+            return;
+        }
 
         switch(modo){
-            case 'exportar': await exportar(datasource, carpetaBase, tieneColumnaCdc, dryRun); break;
-            case 'verificar': await verificar(datasource, carpetaBase, tieneColumnaCdc); break;
-            case 'huerfanos': await listarHuerfanos(datasource, carpetaBase, tieneColumnaCdc); break;
-            case 'restaurar': await restaurar(datasource, carpetaBase, tieneColumnaCdc, dryRun); break;
+            case 'exportar': await exportar(datasource, carpetaBase, columnas, dryRun); break;
+            case 'verificar': await verificar(datasource, carpetaBase, columnas); break;
+            case 'huerfanos': await listarHuerfanos(datasource, carpetaBase, columnas); break;
+            case 'restaurar': await restaurar(datasource, carpetaBase, columnas, dryRun); break;
         }
     }finally{
         await datasource.destroy();
@@ -122,11 +139,11 @@ async function main(){
     process.exitCode = resumen.errores > 0 ? 1 : 0;
 }
 
-async function existeColumnaCdc(datasource: DataSource): Promise<boolean> {
+async function existeColumna(datasource: DataSource, columna: string): Promise<boolean> {
     const filas = await datasource.query(`
         SELECT 1 FROM information_schema.columns
-        WHERE table_schema = 'facturacion' AND table_name = 'dte' AND column_name = 'cdc'
-    `);
+        WHERE table_schema = 'facturacion' AND table_name = 'dte' AND column_name = $1
+    `, [columna]);
     return filas.length > 0;
 }
 
@@ -135,7 +152,7 @@ async function existeColumnaCdc(datasource: DataSource): Promise<boolean> {
  */
 async function recorrerDtes(
     datasource: DataSource,
-    tieneColumnaCdc: boolean,
+    columnas: Columnas,
     filtro: string,
     procesarLote: (filas: FilaDte[]) => Promise<void>
 ){
@@ -145,7 +162,9 @@ async function recorrerDtes(
     let ultimoId = '0';
     while(true){
         const filas: FilaDte[] = await datasource.query(`
-            SELECT id, xml::text AS xml, ${XPATH_CDC} AS cdc_xml, ${tieneColumnaCdc ? 'cdc' : 'NULL::text AS cdc'}
+            SELECT id,
+                ${columnas.xml ? `xml::text AS xml, ${XPATH_CDC} AS cdc_xml` : 'NULL::text AS xml, NULL::text AS cdc_xml'},
+                ${columnas.cdc ? 'cdc' : 'NULL::text AS cdc'}
             FROM facturacion.dte
             WHERE id > $1 AND ${filtro}
             ORDER BY id
@@ -160,8 +179,12 @@ async function recorrerDtes(
     }
 }
 
-async function exportar(datasource: DataSource, carpetaBase: string, tieneColumnaCdc: boolean, dryRun: boolean){
-    await recorrerDtes(datasource, tieneColumnaCdc, 'xml IS NOT NULL', async filas => {
+async function exportar(datasource: DataSource, carpetaBase: string, columnas: Columnas, dryRun: boolean){
+    if(!columnas.xml){
+        console.log('No hay XML en la base de datos. Nada que exportar.');
+        return;
+    }
+    await recorrerDtes(datasource, columnas, 'xml IS NOT NULL', async filas => {
         const cdcACompletar: { id: string, cdc: string }[] = [];
 
         await Promise.all(filas.map(async fila => {
@@ -170,7 +193,7 @@ async function exportar(datasource: DataSource, carpetaBase: string, tieneColumn
                 const ruta = DteXmlRutaUtil.getRuta(carpetaBase, cdc);
                 if(await exportarXml(ruta, fila.xml, cdc, dryRun)) resumen.escritos++;
                 else resumen.existentes++;
-                if(tieneColumnaCdc && fila.cdc == null) cdcACompletar.push({ id: fila.id, cdc });
+                if(columnas.cdc && fila.cdc == null) cdcACompletar.push({ id: fila.id, cdc });
             }catch(e){
                 registrarError(fila, e);
             }
@@ -224,11 +247,11 @@ async function exportarXml(ruta: string, xml: string, cdc: string, dryRun: boole
     return true;
 }
 
-async function verificar(datasource: DataSource, carpetaBase: string, tieneColumnaCdc: boolean){
-    await recorrerDtes(datasource, tieneColumnaCdc, 'TRUE', async filas => {
+async function verificar(datasource: DataSource, carpetaBase: string, columnas: Columnas){
+    await recorrerDtes(datasource, columnas, 'TRUE', async filas => {
         await Promise.all(filas.map(async fila => {
             try{
-                if(tieneColumnaCdc && fila.cdc == null)
+                if(columnas.cdc && fila.cdc == null)
                     throw new Error('Columna cdc sin completar');
 
                 if(fila.xml != null){
@@ -254,11 +277,9 @@ async function verificar(datasource: DataSource, carpetaBase: string, tieneColum
     });
 }
 
-async function listarHuerfanos(datasource: DataSource, carpetaBase: string, tieneColumnaCdc: boolean){
-    const filas: { cdc: string }[] = await datasource.query(tieneColumnaCdc ?
-        `SELECT COALESCE(cdc, ${XPATH_CDC}) AS cdc FROM facturacion.dte` :
-        `SELECT ${XPATH_CDC} AS cdc FROM facturacion.dte`
-    );
+async function listarHuerfanos(datasource: DataSource, carpetaBase: string, columnas: Columnas){
+    const expresionCdc = !columnas.xml ? 'cdc' : columnas.cdc ? `COALESCE(cdc, ${XPATH_CDC})` : XPATH_CDC;
+    const filas: { cdc: string }[] = await datasource.query(`SELECT ${expresionCdc} AS cdc FROM facturacion.dte`);
     const cdcsRegistrados = new Set(filas.map(f => f.cdc).filter(cdc => cdc != null));
     console.log(`CDC registrados en la base de datos: ${cdcsRegistrados.size}`);
 
@@ -278,12 +299,12 @@ async function listarHuerfanos(datasource: DataSource, carpetaBase: string, tien
     hallazgos.forEach(h => console.log(`  ${h}`));
 }
 
-async function restaurar(datasource: DataSource, carpetaBase: string, tieneColumnaCdc: boolean, dryRun: boolean){
-    if(!tieneColumnaCdc){
+async function restaurar(datasource: DataSource, carpetaBase: string, columnas: Columnas, dryRun: boolean){
+    if(!columnas.cdc){
         console.log('Sin columna cdc no hay DTE sin XML en la base de datos. Nada que restaurar.');
         return;
     }
-    await recorrerDtes(datasource, tieneColumnaCdc, 'xml IS NULL', async filas => {
+    await recorrerDtes(datasource, columnas, 'xml IS NULL', async filas => {
         for(const fila of filas){
             try{
                 const ruta = DteXmlRutaUtil.getRuta(carpetaBase, fila.cdc);
