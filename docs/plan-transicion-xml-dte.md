@@ -1,6 +1,6 @@
 # Plan de transición: XML de `facturacion.dte` a archivos en disco
 
-- **Estado:** Fases 0 a 3 completadas; fase 4 implementada (pendiente de deploy)
+- **Estado:** Fases 0 a 3 y 5 completadas; fase 4 implementada (pendiente de deploy)
 - **Rama:** `refactor/factura-electronica`
 - **Fecha:** 2026-10-28
 
@@ -35,8 +35,8 @@ por año y mes. El archivo se identifica por el CDC (atributo `Id` de la etiquet
 (`idtabla = 38`, 2,49 millones de eventos). `DTE.getEventoAuditoria()` serializa
 la entidad completa, con el XML incluido, tanto en `estado_anterior` como en
 `estado_nuevo`. Además, el envío de emails genera un evento por cada intento.
-Si se quita `xml` de la entidad, el crecimiento se detiene solo (ver la fase 5
-para los datos históricos).
+Si se quita `xml` de la entidad, el crecimiento se detiene solo. Los datos
+históricos se limpiaron en la fase 5 (completada, 2026-12-10).
 
 ### Otros puntos
 
@@ -457,9 +457,9 @@ lectura fallaría si faltara algún archivo; la fase 3 confirmó que no ocurre.
 Vuelta atrás: `npm run migration:revert`, luego `npm run dte:exportar-xml -- --restaurar`,
 y desplegar el código anterior a la fase 4.
 
-### Fase 5 — Opcional: limpieza de la auditoría (31 GB)
+### Fase 5 — Limpieza de la auditoría (31 GB)
 
-**Decisión pendiente: se trata de datos de auditoría.**
+**Estado: completada (2026-12-10).** Se realizaron los tres pasos siguientes:
 
 1. Antes, exportar las versiones **anteriores** del XML que solo existen en la
    auditoría (DTE regenerados: `estado_anterior.xml` con un CDC distinto al
@@ -505,5 +505,5 @@ y desplegar el código anterior a la fase 4.
 1. Ruta de `DTE_XML_FOLDER` en producción (propuesta: `/var/lib/tvmax-erp/dte-xml`).
 2. Incluir el respaldo de lectura durante la transición (recomendado: sí).
 3. Duración del período de verificación antes de la fase 4 (propuesta: 30 días).
-4. Hacer o no la fase 5 (limpieza de la auditoría), y exportar antes las
-   versiones anteriores del XML.
+4. ~~Hacer o no la fase 5 (limpieza de la auditoría), y exportar antes las
+   versiones anteriores del XML.~~ Resuelta: la fase 5 se realizó (2026-12-10).
