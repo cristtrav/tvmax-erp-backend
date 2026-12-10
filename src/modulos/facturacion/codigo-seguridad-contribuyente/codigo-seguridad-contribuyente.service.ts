@@ -2,6 +2,7 @@ import { CodigoSeguridadContribuyente } from '@database/entity/facturacion/codig
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { DataSource, Repository, SelectQueryBuilder } from 'typeorm';
+import { EventoAuditoriaUtil } from '@globalutil/evento-auditoria-util';
 
 @Injectable()
 export class CodigoSeguridadContribuyenteService {
@@ -38,7 +39,7 @@ export class CodigoSeguridadContribuyenteService {
 
     async create(csc: CodigoSeguridadContribuyente, idusuario: number){
         await this.datasource.transaction(async manager => {
-            await manager.save(CodigoSeguridadContribuyente.getEventoAuditoria(idusuario, 'R', null, csc));
+            await EventoAuditoriaUtil.registrar(manager, CodigoSeguridadContribuyente.getEventoAuditoria(idusuario, 'R', null, csc));
             await manager.save(csc);
         })
     }
@@ -46,7 +47,7 @@ export class CodigoSeguridadContribuyenteService {
     async edit(oldId, csc: CodigoSeguridadContribuyente, idusuario: number){
         const oldCsc = await this.cscRepo.findOneByOrFail({ id: oldId });
         await this.datasource.transaction(async manager => {
-            await manager.save(CodigoSeguridadContribuyente.getEventoAuditoria(idusuario, 'M', oldCsc, csc));
+            await EventoAuditoriaUtil.registrar(manager, CodigoSeguridadContribuyente.getEventoAuditoria(idusuario, 'M', oldCsc, csc));
             await manager.save(csc);
             if(oldId != csc.id) await manager.remove(oldCsc);
         })
@@ -55,7 +56,7 @@ export class CodigoSeguridadContribuyenteService {
     async delete(id: number, idusuario: number){
         const oldCsc = await this.cscRepo.findOneByOrFail({ id: id });
         await this.datasource.transaction(async manager => {
-            await manager.save(CodigoSeguridadContribuyente.getEventoAuditoria(idusuario, 'E', oldCsc, null));
+            await EventoAuditoriaUtil.registrar(manager, CodigoSeguridadContribuyente.getEventoAuditoria(idusuario, 'E', oldCsc, null));
             await manager.remove(oldCsc);
         })
     }

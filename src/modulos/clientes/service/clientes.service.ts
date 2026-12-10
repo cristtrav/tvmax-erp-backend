@@ -3,6 +3,7 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { Brackets, DataSource, Repository, SelectQueryBuilder } from 'typeorm';
 import { Cliente } from '@database/entity/cliente.entity';
 import { ClienteView } from '@database/view/cliente.view';
+import { EventoAuditoriaUtil } from '@globalutil/evento-auditoria-util';
 
 @Injectable()
 export class ClientesService {
@@ -77,7 +78,7 @@ export class ClientesService {
 
         await this.datasource.transaction(async manager => {
             await manager.save(c);
-            await manager.save(Cliente.getEventoAuditoria(idusuario, 'R', oldCli, c));
+            await EventoAuditoriaUtil.registrar(manager, Cliente.getEventoAuditoria(idusuario, 'R', oldCli, c));
         });
     }
 
@@ -100,7 +101,7 @@ export class ClientesService {
 
         await this.datasource.transaction(async manager => {
             await manager.save(c);
-            await manager.save(Cliente.getEventoAuditoria(idusuario, 'M', oldCliente, c));            
+            await EventoAuditoriaUtil.registrar(manager, Cliente.getEventoAuditoria(idusuario, 'M', oldCliente, c));            
             if(oldId != c.id) await manager.remove(oldCliente);
         });
     }
@@ -112,7 +113,7 @@ export class ClientesService {
 
         await this.datasource.transaction(async manager => {
             await manager.save(cliente);
-            await manager.save(Cliente.getEventoAuditoria(idusuario, 'E', oldCliente, cliente));
+            await EventoAuditoriaUtil.registrar(manager, Cliente.getEventoAuditoria(idusuario, 'E', oldCliente, cliente));
         });
     }
 
@@ -125,7 +126,7 @@ export class ClientesService {
         cliente.email = contacto.email;
         
         await this.datasource.transaction(async manager => {
-            await manager.save(Cliente.getEventoAuditoria(idusuario, 'M', oldCliente, cliente));
+            await EventoAuditoriaUtil.registrar(manager, Cliente.getEventoAuditoria(idusuario, 'M', oldCliente, cliente));
             await manager.save(cliente);
         });
     }

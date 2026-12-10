@@ -5,6 +5,7 @@ import { Suscripcion } from '@database/entity/suscripcion.entity';
 import { Brackets, DataSource, Repository, SelectQueryBuilder } from 'typeorm';
 import { SuscripcionView } from '@database/view/suscripcion.view';
 import { EventoAuditoria } from '@database/entity/evento-auditoria.entity';
+import { EventoAuditoriaUtil } from '@globalutil/evento-auditoria-util';
 
 @Injectable()
 export class SuscripcionesService {
@@ -136,7 +137,7 @@ export class SuscripcionesService {
 
         await this.datasource.transaction(async manager => {
             await manager.save(s);
-            await manager.save(this.getEventoAuditoria(idusuario, 'R', oldSuscripcion, s));
+            await EventoAuditoriaUtil.registrar(manager, this.getEventoAuditoria(idusuario, 'R', oldSuscripcion, s));
         });
     }
 
@@ -153,7 +154,7 @@ export class SuscripcionesService {
 
         await this.datasource.transaction(async manager => {
             await manager.save(s);
-            await manager.save(this.getEventoAuditoria(idusuario, 'M', oldSuscripcion, s));
+            await EventoAuditoriaUtil.registrar(manager, this.getEventoAuditoria(idusuario, 'M', oldSuscripcion, s));
             if (oldId != s.id) await manager.remove(oldSuscripcion);
         });
     }
@@ -165,7 +166,7 @@ export class SuscripcionesService {
 
         await this.datasource.transaction(async manager => {
             await manager.save(suscripcion);
-            await manager.save(this.getEventoAuditoria(idusuario, 'E', oldSuscripcion, suscripcion));
+            await EventoAuditoriaUtil.registrar(manager, this.getEventoAuditoria(idusuario, 'E', oldSuscripcion, suscripcion));
         });
     }
 

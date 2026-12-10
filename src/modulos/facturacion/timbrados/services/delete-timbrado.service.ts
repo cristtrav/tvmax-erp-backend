@@ -4,6 +4,7 @@ import { Usuario } from '@database/entity/usuario.entity';
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository, DataSource } from 'typeorm';
+import { EventoAuditoriaUtil } from '@globalutil/evento-auditoria-util';
 
 @Injectable()
 export class DeleteTimbradoService {
@@ -22,12 +23,12 @@ export class DeleteTimbradoService {
         
         await this.datasource.transaction(async manager => {
             await manager.save(timbrado);
-            await manager.save(Timbrado.getEventoAuditoria(idusuario, 'E', oldTimbrado, timbrado));
+            await EventoAuditoriaUtil.registrar(manager, Timbrado.getEventoAuditoria(idusuario, 'E', oldTimbrado, timbrado));
             for(let talon of timbrado.talonarios){
                 const oldTalon = { ...talon };
                 talon.eliminado = true;
                 await manager.save(talon);
-                await manager.save(Talonario.getEventoAuditoria(Usuario.ID_USUARIO_SISTEMA, 'E', oldTalon, talon));
+                await EventoAuditoriaUtil.registrar(manager, Talonario.getEventoAuditoria(Usuario.ID_USUARIO_SISTEMA, 'E', oldTalon, talon));
             }
         })
     }

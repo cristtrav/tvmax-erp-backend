@@ -68,7 +68,7 @@ export class PremiosService {
         
         await this.datasource.transaction(async manager => {
             await manager.save(premio);
-            await manager.save(EventoAuditoriaUtil.getEventoAuditoriaPremios(idusuario, 'R', oldPremio, premio));
+            await EventoAuditoriaUtil.registrar(manager, EventoAuditoriaUtil.getEventoAuditoriaPremios(idusuario, 'R', oldPremio, premio));
         })
     }
 
@@ -87,7 +87,7 @@ export class PremiosService {
         }, HttpStatus.BAD_REQUEST);
 
         await this.datasource.transaction(async manager => {
-            await manager.save(EventoAuditoriaUtil.getEventoAuditoriaPremios(idusuario, 'M', oldPremio, premio));
+            await EventoAuditoriaUtil.registrar(manager, EventoAuditoriaUtil.getEventoAuditoriaPremios(idusuario, 'M', oldPremio, premio));
             await manager.save(premio);
         })
     }
@@ -98,7 +98,7 @@ export class PremiosService {
         premio.eliminado = true;
 
         await this.datasource.transaction(async manager => {
-            await manager.save(EventoAuditoriaUtil.getEventoAuditoriaPremios(idusuario, 'M', oldPremio, premio));
+            await EventoAuditoriaUtil.registrar(manager, EventoAuditoriaUtil.getEventoAuditoriaPremios(idusuario, 'M', oldPremio, premio));
             await manager.save(premio);
         });
     }

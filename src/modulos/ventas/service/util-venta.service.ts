@@ -8,6 +8,7 @@ import { Venta } from '@database/entity/venta.entity';
 import { DigitoVerificadorRucService } from '@globalutil/services/digito-verificador-ruc.service';
 import { Injectable } from '@nestjs/common';
 import { DataSource, EntityManager } from 'typeorm';
+import { EventoAuditoriaUtil } from '@globalutil/evento-auditoria-util';
 
 @Injectable()
 export class UtilVentaService {
@@ -37,7 +38,7 @@ export class UtilVentaService {
         const oldCuotaGrupo = { ...cuotaGrupo };
         cuotaGrupo.activo = false;
         await manager.save(cuotaGrupo);
-        await manager.save(CuotaGrupo.getEventoAuditoria(Usuario.ID_USUARIO_SISTEMA, 'M', oldCuotaGrupo, cuotaGrupo));
+        await EventoAuditoriaUtil.registrar(manager, CuotaGrupo.getEventoAuditoria(Usuario.ID_USUARIO_SISTEMA, 'M', oldCuotaGrupo, cuotaGrupo));
     }
 
     async validarDvRuc(idcliente: number){
@@ -48,7 +49,7 @@ export class UtilVentaService {
             const oldCli = { ...cli };
             cli.dvRuc = dvGenerado;
             await mngr.save(cli);
-            await mngr.save(Cliente.getEventoAuditoria(Usuario.ID_USUARIO_SISTEMA, 'M', oldCli, cli));
+            await EventoAuditoriaUtil.registrar(mngr, Cliente.getEventoAuditoria(Usuario.ID_USUARIO_SISTEMA, 'M', oldCli, cli));
         });
     }
 

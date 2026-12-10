@@ -6,6 +6,7 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { Existencia } from '@database/entity/depositos/existencia.entity';
 import { MaterialIdentificable } from '@database/entity/depositos/material-identificable.entity';
 import { Usuario } from '@database/entity/usuario.entity';
+import { EventoAuditoriaUtil } from '@globalutil/evento-auditoria-util';
 
 @Injectable()
 export class RegistrarMovimientoMaterial {
@@ -44,14 +45,14 @@ export class RegistrarMovimientoMaterial {
             movimiento.idusuarioEntrega = null;
         
         const savedMovimiento = await manager.save(movimiento); 
-        await manager.save(MovimientoMaterial.getEventoAuditoria(idusuario, 'R', null, movimiento));
+        await EventoAuditoriaUtil.registrar(manager, MovimientoMaterial.getEventoAuditoria(idusuario, 'R', null, movimiento));
         
         const savedDetalles: DetalleMovimientoMaterial[] = [];
         for(let detalle of detalles){
             delete detalle.id;
             detalle.idmovimientoMaterial = savedMovimiento.id;
             savedDetalles.push(await manager.save(detalle));
-            await manager.save(DetalleMovimientoMaterial.getEventoAuditoria(idusuario, 'R', null, detalle));
+            await EventoAuditoriaUtil.registrar(manager, DetalleMovimientoMaterial.getEventoAuditoria(idusuario, 'R', null, detalle));
         }
         return { savedMovimiento, savedDetalles };
     }
@@ -102,7 +103,7 @@ export class RegistrarMovimientoMaterial {
 
             existencia.cantidad = `${nuevaCantidad}`;
             await manager.save(existencia);
-            await manager.save(Existencia.getEventoAuditoria(idusuario, 'M', oldExistencia, existencia));
+            await EventoAuditoriaUtil.registrar(manager, Existencia.getEventoAuditoria(idusuario, 'M', oldExistencia, existencia));
         }
         return existencias;
     }
@@ -160,11 +161,11 @@ export class RegistrarMovimientoMaterial {
             movimientoReferencia.devuelto = true;
             movimientoReferencia.idmovimientoReferencia = idmovimiento;
             await manager.save(movimientoReferencia);
-            await manager.save(MovimientoMaterial.getEventoAuditoria(Usuario.ID_USUARIO_SISTEMA, 'M', oldMovimientoReferencia, movimientoReferencia));
+            await EventoAuditoriaUtil.registrar(manager, MovimientoMaterial.getEventoAuditoria(Usuario.ID_USUARIO_SISTEMA, 'M', oldMovimientoReferencia, movimientoReferencia));
 
             savedMovimiento.idmovimientoReferencia = movimientoReferencia.id;
             await manager.save(savedMovimiento);
-            await manager.save(MovimientoMaterial.getEventoAuditoria(Usuario.ID_USUARIO_SISTEMA, 'M', oldSavedMovimiento, savedMovimiento));
+            await EventoAuditoriaUtil.registrar(manager, MovimientoMaterial.getEventoAuditoria(Usuario.ID_USUARIO_SISTEMA, 'M', oldSavedMovimiento, savedMovimiento));
         });
         return idmovimiento;
     }

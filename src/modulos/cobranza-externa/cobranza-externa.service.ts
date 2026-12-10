@@ -27,6 +27,7 @@ import { SifenApiUtilService } from '@modulos/sifen/sifen-utils/services/sifen/s
 import { SifenUtilService } from '@modulos/sifen/sifen-utils/services/sifen/sifen-util.service';
 import { SifenEventosUtilService } from '@modulos/sifen/sifen-utils/services/sifen/sifen-eventos-util.service';
 import { DTECancelacion } from '@database/entity/facturacion/dte-cancelacion.entity';
+import { EventoAuditoriaUtil } from '@globalutil/evento-auditoria-util';
 
 @Injectable()
 export class CobranzaExternaService {
@@ -170,7 +171,7 @@ export class CobranzaExternaService {
                     const oldTalonario = { ...talonario };
                     talonario.ultimoNroUsado = venta.nroFactura;
                     await manager.save(talonario);
-                    await manager.save(Talonario.getEventoAuditoria(Usuario.ID_USUARIO_SISTEMA, 'M', oldTalonario, talonario));
+                    await EventoAuditoriaUtil.registrar(manager, Talonario.getEventoAuditoria(Usuario.ID_USUARIO_SISTEMA, 'M', oldTalonario, talonario));
 
                     let facturaElectronica = await this.facturaElectronicaUtilSrv.generarDTE(venta, [detalle]);
                     facturaElectronica = await manager.save(facturaElectronica); 

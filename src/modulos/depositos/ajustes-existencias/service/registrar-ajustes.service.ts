@@ -5,6 +5,7 @@ import { MaterialIdentificable } from '@database/entity/depositos/material-ident
 import { Material } from '@database/entity/depositos/material.entity';
 import { Injectable } from '@nestjs/common';
 import { DataSource } from 'typeorm';
+import { EventoAuditoriaUtil } from '@globalutil/evento-auditoria-util';
 
 @Injectable()
 export class RegistrarAjustesService {
@@ -35,9 +36,9 @@ export class RegistrarAjustesService {
             existencia.cantidad = ajuste.cantidadNueva;
 
             const savedAjuste = await manager.save(ajuste);
-            await manager.save(AjusteExistencia.getEventoAuditoria(idusuario, 'R', null, ajuste));
+            await EventoAuditoriaUtil.registrar(manager, AjusteExistencia.getEventoAuditoria(idusuario, 'R', null, ajuste));
             await manager.save(existencia);
-            await manager.save(Existencia.getEventoAuditoria(idusuario, 'M', oldExistencia, existencia));
+            await EventoAuditoriaUtil.registrar(manager, Existencia.getEventoAuditoria(idusuario, 'M', oldExistencia, existencia));
             idajuste = savedAjuste.id;
             
             if(material.identificable && ajustesIdentificables){

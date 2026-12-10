@@ -15,6 +15,7 @@ import { ClienteView } from '@database/view/cliente.view';
 import { EmailDesactivado } from '@database/entity/facturacion/email-desactivado.entity';
 import { ConfigService } from '@nestjs/config';
 import { CronJob } from 'cron';
+import { EventoAuditoriaUtil } from '@globalutil/evento-auditoria-util';
 
 @Injectable()
 export class EmailSenderTaskService implements OnModuleInit {
@@ -160,7 +161,7 @@ export class EmailSenderTaskService implements OnModuleInit {
             dte.idestadoEnvioEmail = EstadoEnvioEmail.ENVIO_FALLIDO;
             dte.fechaCambioEstadoEnvioEmaill = new Date();
             await this.datasource.transaction(async manager => {
-                await manager.save(DTE.getEventoAuditoria(Usuario.ID_USUARIO_SISTEMA, 'M', oldDte, dte));
+                await EventoAuditoriaUtil.registrar(manager, DTE.getEventoAuditoria(Usuario.ID_USUARIO_SISTEMA, 'M', oldDte, dte));
                 await manager.save(dte);
             });
             return;
@@ -172,7 +173,7 @@ export class EmailSenderTaskService implements OnModuleInit {
             this.logger.warn(dte.id, mensaje);
             dte.observacionEnvioEmail = mensaje;
             await this.datasource.transaction(async manager => {
-                await manager.save(DTE.getEventoAuditoria(Usuario.ID_USUARIO_SISTEMA, 'M', oldDte, dte));
+                await EventoAuditoriaUtil.registrar(manager, DTE.getEventoAuditoria(Usuario.ID_USUARIO_SISTEMA, 'M', oldDte, dte));
                 await manager.save(dte);
             });
             return;
@@ -185,7 +186,7 @@ export class EmailSenderTaskService implements OnModuleInit {
             dte.observacionEnvioEmail = mensaje;
 
             await this.datasource.transaction(async manager => {
-                await manager.save(DTE.getEventoAuditoria(Usuario.ID_USUARIO_SISTEMA, 'M', oldDte, dte));
+                await EventoAuditoriaUtil.registrar(manager, DTE.getEventoAuditoria(Usuario.ID_USUARIO_SISTEMA, 'M', oldDte, dte));
                 await manager.save(dte);
             });
             return;
@@ -206,7 +207,7 @@ export class EmailSenderTaskService implements OnModuleInit {
                 dte.observacionEnvioEmail = JSON.stringify(e);                
             }
 
-            await manager.save(DTE.getEventoAuditoria(Usuario.ID_USUARIO_SISTEMA, 'M', oldDte, dte));
+            await EventoAuditoriaUtil.registrar(manager, DTE.getEventoAuditoria(Usuario.ID_USUARIO_SISTEMA, 'M', oldDte, dte));
             await manager.save(dte);
         });
     }

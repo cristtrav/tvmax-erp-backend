@@ -65,7 +65,7 @@ export class TiposMaterialesService {
         }, HttpStatus.BAD_REQUEST);
 
         await this.datasource.manager.transaction(async manager => {
-            await manager.save(EventoAuditoriaUtil.getEventoAuditoriaTiposMateriales(idusuario, 'R', oldTipoMaterial, tm));
+            await EventoAuditoriaUtil.registrar(manager, EventoAuditoriaUtil.getEventoAuditoriaTiposMateriales(idusuario, 'R', oldTipoMaterial, tm));
             await manager.save(tm);
         })
     }
@@ -79,7 +79,7 @@ export class TiposMaterialesService {
 
         await this.datasource.transaction(async manager => {
             await manager.save(tm);
-            await manager.save(EventoAuditoriaUtil.getEventoAuditoriaTiposMateriales(idusuario, 'M', oldTipoMaterial, tm));
+            await EventoAuditoriaUtil.registrar(manager, EventoAuditoriaUtil.getEventoAuditoriaTiposMateriales(idusuario, 'M', oldTipoMaterial, tm));
         });
     }
 
@@ -90,7 +90,7 @@ export class TiposMaterialesService {
 
         await this.datasource.transaction(async manager => {
             await manager.save(tipoMaterial);
-            await manager.save(EventoAuditoriaUtil.getEventoAuditoriaTiposMateriales(idusuario, 'E', oldTipoMaterial, tipoMaterial));
+            await EventoAuditoriaUtil.registrar(manager, EventoAuditoriaUtil.getEventoAuditoriaTiposMateriales(idusuario, 'E', oldTipoMaterial, tipoMaterial));
         })
     }
 

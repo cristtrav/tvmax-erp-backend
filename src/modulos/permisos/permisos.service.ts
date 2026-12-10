@@ -77,7 +77,7 @@ export class PermisosService {
 
         await this.datasource.transaction(async manager => {
             await manager.save(usuario);
-            await manager.save(EventoAuditoriaUtil.getEventoAuditoriaUsuario(idusuario, 'M', oldPermisos, newPermisos))
+            await EventoAuditoriaUtil.registrar(manager, EventoAuditoriaUtil.getEventoAuditoriaUsuario(idusuario, 'M', oldPermisos, newPermisos))
         });
     }
 

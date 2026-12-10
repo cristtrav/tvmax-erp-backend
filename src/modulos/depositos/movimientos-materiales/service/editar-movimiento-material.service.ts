@@ -5,6 +5,7 @@ import { MovimientoMaterial } from '@database/entity/depositos/movimiento-materi
 import { HttpException, HttpStatus, Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { DataSource, EntityManager, In, Not, Repository } from 'typeorm';
+import { EventoAuditoriaUtil } from '@globalutil/evento-auditoria-util';
 
 @Injectable()
 export class EditarMovimientoMaterialService {
@@ -55,20 +56,20 @@ export class EditarMovimientoMaterialService {
         );
 
         await manager.save(movimiento);
-        await manager.save(MovimientoMaterial.getEventoAuditoria(idusuario, 'M', oldMovimiento, movimiento));
+        await EventoAuditoriaUtil.registrar(manager, MovimientoMaterial.getEventoAuditoria(idusuario, 'M', oldMovimiento, movimiento));
         for(let detalle of detalles){
             let detalleGuardado = await manager.save(detalle);
-            if(detalle.id == null) await manager.save(DetalleMovimientoMaterial.getEventoAuditoria(idusuario, 'R', null, detalleGuardado));
+            if(detalle.id == null) await EventoAuditoriaUtil.registrar(manager, DetalleMovimientoMaterial.getEventoAuditoria(idusuario, 'R', null, detalleGuardado));
             else {
                 const oldDetalleEditar = oldDetalles.find(oldDe => oldDe.id == detalle.id);
-                await manager.save(DetalleMovimientoMaterial.getEventoAuditoria(idusuario, 'M', oldDetalleEditar, detalleGuardado));
+                await EventoAuditoriaUtil.registrar(manager, DetalleMovimientoMaterial.getEventoAuditoria(idusuario, 'M', oldDetalleEditar, detalleGuardado));
             }
         }
         for(let detalleEliminar of detallesEliminar){
             let oldDetalleEliminar = { ...detalleEliminar };
             detalleEliminar.eliminado = true;
             await manager.save(detalleEliminar);
-            await manager.save(DetalleMovimientoMaterial.getEventoAuditoria(idusuario, 'E', oldDetalleEliminar, detalleEliminar));
+            await EventoAuditoriaUtil.registrar(manager, DetalleMovimientoMaterial.getEventoAuditoria(idusuario, 'E', oldDetalleEliminar, detalleEliminar));
         }
     }
 

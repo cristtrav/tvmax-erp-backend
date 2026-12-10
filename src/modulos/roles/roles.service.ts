@@ -5,6 +5,7 @@ import { RolView } from '@database/view/rol.view';
 import { HttpException, HttpStatus, Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Brackets, DataSource, Repository, SelectQueryBuilder } from 'typeorm';
+import { EventoAuditoriaUtil } from '@globalutil/evento-auditoria-util';
 
 @Injectable()
 export class RolesService {
@@ -69,7 +70,7 @@ export class RolesService {
         await this.datasource.transaction(async manager => {
             rol.eliminado = false;
             await manager.save(rol);
-            await manager.save(this.getEventoAuditoria(idusuario, 'R', null, rol));
+            await EventoAuditoriaUtil.registrar(manager, this.getEventoAuditoria(idusuario, 'R', null, rol));
         })
     }
 
@@ -91,7 +92,7 @@ export class RolesService {
         await this.datasource.transaction(async manager => {
             rol.eliminado = false;
             await manager.save(rol);
-            await manager.save(this.getEventoAuditoria(idusuario, 'M', oldRol, rol));
+            await EventoAuditoriaUtil.registrar(manager, this.getEventoAuditoria(idusuario, 'M', oldRol, rol));
             if(oldRol.id != rol.id) await manager.remove(oldRol);
         })
     }
@@ -107,7 +108,7 @@ export class RolesService {
         rol.eliminado = true;
         await this.datasource.transaction(async manager => {
             await manager.save(rol);
-            await manager.save(this.getEventoAuditoria(idusuario, 'E', oldRol, rol));
+            await EventoAuditoriaUtil.registrar(manager, this.getEventoAuditoria(idusuario, 'E', oldRol, rol));
         })
     }
 

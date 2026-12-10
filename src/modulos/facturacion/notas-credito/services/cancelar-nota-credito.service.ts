@@ -50,18 +50,18 @@ export class CancelarNotaCreditoService {
         await this.datasource.transaction(async manager => {
             nota.anulado = true;    
             await manager.save(nota);
-            await manager.save(NotaCredito.getEventoAuditoria(idusuario, 'M', oldNota, nota));
+            await EventoAuditoriaUtil.registrar(manager, NotaCredito.getEventoAuditoria(idusuario, 'M', oldNota, nota));
 
             venta.anulado = false;
             await manager.save(venta);
-            await manager.save(EventoAuditoriaUtil.getEventoAuditoriaVenta(Usuario.ID_USUARIO_SISTEMA, 'M', oldVenta, venta));
+            await EventoAuditoriaUtil.registrar(manager, EventoAuditoriaUtil.getEventoAuditoriaVenta(Usuario.ID_USUARIO_SISTEMA, 'M', oldVenta, venta));
 
             for (let detalle of notaDetalles.filter(deta => deta.idcuota != null)) {
                 const cuota = await this.cuotaRepo.findOneByOrFail({ id: detalle.idcuota });
                 const oldCuota = { ...cuota }
                 cuota.pagado = true;
                 await manager.save(cuota);
-                await manager.save(EventoAuditoriaUtil.getEventoAuditoriaCuota(3, 'M', oldCuota, cuota))
+                await EventoAuditoriaUtil.registrar(manager, EventoAuditoriaUtil.getEventoAuditoriaCuota(3, 'M', oldCuota, cuota))
             }
 
             const oldDte = { ...dte };
@@ -81,7 +81,7 @@ export class CancelarNotaCreditoService {
             else console.log('OBS Anulación: SIFEN DESACTIVADO');
 
             dte.idestadoDocumentoSifen = EstadoDocumentoSifen.CANCELADO;
-            await manager.save(DTE.getEventoAuditoria(Usuario.ID_USUARIO_SISTEMA, 'M', oldDte, dte));
+            await EventoAuditoriaUtil.registrar(manager, DTE.getEventoAuditoria(Usuario.ID_USUARIO_SISTEMA, 'M', oldDte, dte));
             await manager.save(dte);
         });
     }

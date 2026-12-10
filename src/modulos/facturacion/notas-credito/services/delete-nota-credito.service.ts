@@ -4,6 +4,7 @@ import { NotaCredito } from '@database/entity/facturacion/nota-credito.entity';
 import { HttpException, HttpStatus, Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { DataSource, Repository } from 'typeorm';
+import { EventoAuditoriaUtil } from '@globalutil/evento-auditoria-util';
 
 @Injectable()
 export class DeleteNotaCreditoService {
@@ -31,7 +32,7 @@ export class DeleteNotaCreditoService {
         await this.datasource.transaction(async manager => {
             nota.eliminado = true;
             await manager.save(nota);
-            await manager.save(NotaCredito.getEventoAuditoria(idusuario, 'E', oldNota, nota));
+            await EventoAuditoriaUtil.registrar(manager, NotaCredito.getEventoAuditoria(idusuario, 'E', oldNota, nota));
         });
     }
 

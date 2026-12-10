@@ -97,13 +97,13 @@ export class EditarVentaService {
         await this.datasource.transaction(async manager => {
             //Se guarda la venta y el evento en auditoria
             await manager.save(venta);
-            await manager.save(EventoAuditoriaUtil.getEventoAuditoriaVenta(idusuario, 'M', oldVenta, venta));
+            await EventoAuditoriaUtil.registrar(manager, EventoAuditoriaUtil.getEventoAuditoriaVenta(idusuario, 'M', oldVenta, venta));
 
             //Se edita el estado del cobro y se guarda el evento de auditoria
             const cobro = await this.utilVentaSrv.crearCobro(venta, oldCobro.cobradoPor);
             cobro.id = oldCobro.id;
             await manager.save(cobro);
-            await manager.save(EventoAuditoriaUtil.getEventoAuditoriaCobro(3, 'M', oldCobro, cobro));
+            await EventoAuditoriaUtil.registrar(manager, EventoAuditoriaUtil.getEventoAuditoriaCobro(3, 'M', oldCobro, cobro));
 
             //Se ubican los detalles eliminados y se marcan como eliminados, y las cuotas se marcan como pendientes
             for (let detalle of oldVenta.detalles.filter(oldDv => !detalleVenta.find(dv => dv.id == oldDv.id))) {
@@ -112,12 +112,12 @@ export class EditarVentaService {
                     const oldCuota = { ...cuota };
                     cuota.pagado = false;
                     await manager.save(cuota);
-                    await manager.save(EventoAuditoriaUtil.getEventoAuditoriaCuota(3, 'M', oldCuota, cuota));
+                    await EventoAuditoriaUtil.registrar(manager, EventoAuditoriaUtil.getEventoAuditoriaCuota(3, 'M', oldCuota, cuota));
                 }
                 const oldDetalle = { ...detalle };
                 detalle.eliminado = true;
                 await manager.save(detalle);
-                await manager.save(EventoAuditoriaUtil.getEventoAuditoriaDetalleVenta(idusuario, 'E', oldDetalle, detalle));
+                await EventoAuditoriaUtil.registrar(manager, EventoAuditoriaUtil.getEventoAuditoriaDetalleVenta(idusuario, 'E', oldDetalle, detalle));
             }
 
             //Se marca como pagadas las cuotas en los detalles nuevos agregados
@@ -126,7 +126,7 @@ export class EditarVentaService {
                 const oldCuota = { ...cuota };
                 cuota.pagado = true;
                 await manager.save(cuota);
-                await manager.save(EventoAuditoriaUtil.getEventoAuditoriaCuota(3, 'M', oldCuota, cuota));
+                await EventoAuditoriaUtil.registrar(manager, EventoAuditoriaUtil.getEventoAuditoriaCuota(3, 'M', oldCuota, cuota));
             }
 
             //Se guardan los nuevos detalles de la venta y el evento de auditoria
@@ -134,8 +134,8 @@ export class EditarVentaService {
                 detalle.venta = venta;
                 const oldDetalle = await this.detalleVentaRepo.findOneBy({ id: detalle.id });
                 await manager.save(detalle);
-                if (oldDetalle) await manager.save(EventoAuditoriaUtil.getEventoAuditoriaDetalleVenta(idusuario, 'M', oldDetalle, detalle));
-                else await manager.save(EventoAuditoriaUtil.getEventoAuditoriaDetalleVenta(idusuario, 'R', null, detalle));
+                if (oldDetalle) await EventoAuditoriaUtil.registrar(manager, EventoAuditoriaUtil.getEventoAuditoriaDetalleVenta(idusuario, 'M', oldDetalle, detalle));
+                else await EventoAuditoriaUtil.registrar(manager, EventoAuditoriaUtil.getEventoAuditoriaDetalleVenta(idusuario, 'R', null, detalle));
             }
 
             //Se marcan las cuotas nuevas en el detalles como pagadas y se registran sus eventos de auditoria
@@ -147,7 +147,7 @@ export class EditarVentaService {
                 const oldCuota = { ...cuota };
                 cuota.pagado = true;
                 await manager.save(cuota);
-                await manager.save(EventoAuditoriaUtil.getEventoAuditoriaCuota(3, 'M', oldCuota, cuota));
+                await EventoAuditoriaUtil.registrar(manager, EventoAuditoriaUtil.getEventoAuditoriaCuota(3, 'M', oldCuota, cuota));
             }
 
             //Se actualiza el numero utilizado de los timbrados, el anterior y el nuevo;
@@ -165,7 +165,7 @@ export class EditarVentaService {
             const oldTalonarioActual = { ...talonarioActual };
             talonarioActual.ultimoNroUsado = ultimoNroTalonarioActual;
             await manager.save(talonarioActual);
-            await manager.save(Talonario.getEventoAuditoria(Usuario.ID_USUARIO_SISTEMA, 'M', oldTalonarioActual, talonarioActual));
+            await EventoAuditoriaUtil.registrar(manager, Talonario.getEventoAuditoria(Usuario.ID_USUARIO_SISTEMA, 'M', oldTalonarioActual, talonarioActual));
 
             if (venta.idtalonario != oldVenta.idtalonario) {
                 ventaNroFacturaQuery.setParameter('idtalonario', oldVenta.idtalonario);
@@ -174,12 +174,12 @@ export class EditarVentaService {
                 const oldTalonarioAnterior = { ...talonarioAnterior };
                 talonarioAnterior.ultimoNroUsado = ultimoNroTalonarioAnterior;
                 await manager.save(talonarioAnterior);
-                await manager.save(Talonario.getEventoAuditoria(Usuario.ID_USUARIO_SISTEMA, 'M', oldTalonarioAnterior, talonarioAnterior));
+                await EventoAuditoriaUtil.registrar(manager, Talonario.getEventoAuditoria(Usuario.ID_USUARIO_SISTEMA, 'M', oldTalonarioAnterior, talonarioAnterior));
             }
             if(talonarioActual.timbrado.electronico){
                 const factElectRegen = await this.facturaElectronicaUtilSrv.regenerarDTE(venta, detalleVenta);
                 await manager.save(factElectRegen);
-                await manager.save(DTE.getEventoAuditoria(idusuario, 'M', factElectronica, factElectRegen));
+                await EventoAuditoriaUtil.registrar(manager, DTE.getEventoAuditoria(idusuario, 'M', factElectronica, factElectRegen));
                 if(!this.sifenUtilsSrv.isDisabled() &&
                     this.sifenUtilsSrv.getModo() == 'sync'
                 )await this.sifenApiUtilSrv.enviar(factElectRegen, manager);

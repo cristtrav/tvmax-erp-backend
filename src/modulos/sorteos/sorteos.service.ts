@@ -82,7 +82,7 @@ export class SorteosService {
 
         await this.datasource.transaction(async manager => {
             await manager.save(sorteo);
-            await manager.save(EventoAuditoriaUtil.getEventoAuditoriaSorteos(idusuario, 'R', oldSorteo, sorteo));
+            await EventoAuditoriaUtil.registrar(manager, EventoAuditoriaUtil.getEventoAuditoriaSorteos(idusuario, 'R', oldSorteo, sorteo));
         });
     }
 
@@ -94,7 +94,7 @@ export class SorteosService {
         }, HttpStatus.BAD_REQUEST);
 
         await this.datasource.transaction(async manager => {
-            await manager.save(EventoAuditoriaUtil.getEventoAuditoria(TablasAuditoriaList.SORTEOS.id, idusuario, 'M', oldSorteo, sorteo));
+            await EventoAuditoriaUtil.registrar(manager, EventoAuditoriaUtil.getEventoAuditoria(TablasAuditoriaList.SORTEOS.id, idusuario, 'M', oldSorteo, sorteo));
             await manager.save(oldSorteo);
             await manager.save(sorteo);
         });
@@ -106,7 +106,7 @@ export class SorteosService {
         sorteo.eliminado = true;
 
         await this.datasource.transaction(async manager => {
-            await manager.save(EventoAuditoriaUtil.getEventoAuditoria(TablasAuditoriaList.SORTEOS.id, idusuario, 'E', oldSorteo, sorteo));
+            await EventoAuditoriaUtil.registrar(manager, EventoAuditoriaUtil.getEventoAuditoria(TablasAuditoriaList.SORTEOS.id, idusuario, 'E', oldSorteo, sorteo));
             await manager.save(sorteo);
         });
     }

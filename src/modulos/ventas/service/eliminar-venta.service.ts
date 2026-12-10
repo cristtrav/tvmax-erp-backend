@@ -39,14 +39,14 @@ export class EliminarVentaService {
 
         await this.datasource.transaction(async manager => {
             await manager.save(venta);
-            await manager.save(EventoAuditoriaUtil.getEventoAuditoriaVenta(idusuario, 'E', oldVenta, venta));
+            await EventoAuditoriaUtil.registrar(manager, EventoAuditoriaUtil.getEventoAuditoriaVenta(idusuario, 'E', oldVenta, venta));
             for (let detalle of venta.detalles.filter(deta => deta.idcuota != null)) {
                 const cuota = await this.cuotaRepo.findOneByOrFail({ id: detalle.idcuota });
                 const oldCuota = { ...cuota }
                 cuota.pagado = await this.utilVentaSrv.pagoCuotaExists(detalle.idcuota, id);
                 if (cuota.pagado != oldCuota.pagado) {
                     await manager.save(cuota);
-                    await manager.save(EventoAuditoriaUtil.getEventoAuditoriaCuota(3, 'M', oldCuota, cuota))
+                    await EventoAuditoriaUtil.registrar(manager, EventoAuditoriaUtil.getEventoAuditoriaCuota(3, 'M', oldCuota, cuota))
                 };
             }
         });

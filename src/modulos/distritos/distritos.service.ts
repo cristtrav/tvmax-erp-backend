@@ -5,6 +5,7 @@ import { DistritoView } from '@database/view/distritos.view';
 import { DataSource, Repository, SelectQueryBuilder } from 'typeorm';
 import { Distrito } from '@database/entity/distrito.entity';
 import { EventoAuditoria } from '@database/entity/evento-auditoria.entity';
+import { EventoAuditoriaUtil } from '@globalutil/evento-auditoria-util';
 
 @Injectable()
 export class DistritosService {
@@ -68,7 +69,7 @@ export class DistritosService {
 
         await this.dataSource.transaction(async manager => {
             await manager.save(d);
-            await manager.save(this.getEventoAuditoria(idusuario, 'R', null, d));
+            await EventoAuditoriaUtil.registrar(manager, this.getEventoAuditoria(idusuario, 'R', null, d));
         });
     }
 
@@ -81,7 +82,7 @@ export class DistritosService {
 
         await this.dataSource.transaction(async manager=>{
             await manager.save(d);
-            await manager.save(this.getEventoAuditoria(idusuario, 'M', oldDistrito, d));
+            await EventoAuditoriaUtil.registrar(manager, this.getEventoAuditoria(idusuario, 'M', oldDistrito, d));
             if(d.id !== oldDistrito.id) await manager.remove(oldDistrito);
         });
     }
@@ -93,7 +94,7 @@ export class DistritosService {
 
         await this.dataSource.transaction(async manager => {
             await manager.save(distrito);
-            await manager.save(this.getEventoAuditoria(idusuario, 'E', oldDistrito, distrito));
+            await EventoAuditoriaUtil.registrar(manager, this.getEventoAuditoria(idusuario, 'E', oldDistrito, distrito));
         });
     }
 

@@ -4,6 +4,7 @@ import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { DataSource, Repository, SelectQueryBuilder } from 'typeorm';
 import * as uniqueSequence from 'unique-sequence'
+import { EventoAuditoriaUtil } from '@globalutil/evento-auditoria-util';
 
 @Injectable()
 export class CuotasGruposService {
@@ -42,7 +43,7 @@ export class CuotasGruposService {
         try{
             cuotaGrupo.codigo = this.generarSiguienteCadena(lastCuotaGrupo?.codigo);
             const savedGrupo = await queryRunner.manager.save(cuotaGrupo);
-            await queryRunner.manager.save(CuotaGrupo.getEventoAuditoria(idusuario, 'R', null, cuotaGrupo));
+            await EventoAuditoriaUtil.registrar(queryRunner.manager, CuotaGrupo.getEventoAuditoria(idusuario, 'R', null, cuotaGrupo));
             await queryRunner.commitTransaction();
             return savedGrupo;
         } catch(e) {

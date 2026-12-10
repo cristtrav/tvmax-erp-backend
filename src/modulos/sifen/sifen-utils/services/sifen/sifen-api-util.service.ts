@@ -14,6 +14,7 @@ import { ConsultaDTEMessageService } from '@modulos/sifen/sifen-utils/services/c
 import { SifenUtilService } from './sifen-util.service';
 import { ResultadoProcesamientoLoteType } from '../../types/lotes/resultado-procesamiento-lote.type';
 import { DteXmlStorageService } from '../dte/dte-xml-storage.service';
+import { EventoAuditoriaUtil } from '@globalutil/evento-auditoria-util';
 
 @Injectable()
 export class SifenApiUtilService {
@@ -148,11 +149,11 @@ export class SifenApiUtilService {
                     factura.idestadoDocumentoSifen = EstadoDocumentoSifen.ENVIADO;
                     factura.fechaCambioEstado = new Date();
                     factura.observacion = `Enviado a SIFEN. Lote id: «${lote.id}», Nro. lote: «${lote.nroLoteSifen}»`;
-                    await manager.save(DTE.getEventoAuditoria(Usuario.ID_USUARIO_SISTEMA, 'M', oldFactura, factura))
+                    await EventoAuditoriaUtil.registrar(manager, DTE.getEventoAuditoria(Usuario.ID_USUARIO_SISTEMA, 'M', oldFactura, factura))
                     await manager.save(factura);
                 }
             await manager.save(lote);
-            await manager.save(Lote.getEventoAuditoria(Usuario.ID_USUARIO_SISTEMA, 'M', oldLote, lote));
+            await EventoAuditoriaUtil.registrar(manager, Lote.getEventoAuditoria(Usuario.ID_USUARIO_SISTEMA, 'M', oldLote, lote));
         })
     }
 

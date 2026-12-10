@@ -12,6 +12,7 @@ import { NotaCreditoElectronicaUtilsService } from '@modulos/sifen/sifen-utils/s
 import { HttpException, HttpStatus, Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Brackets, DataSource, Repository } from 'typeorm';
+import { EventoAuditoriaUtil } from '@globalutil/evento-auditoria-util';
 
 @Injectable()
 export class AnularVentaNotacreditoService {
@@ -111,19 +112,19 @@ export class AnularVentaNotacreditoService {
 
             nota.iddte = dte.id;
             nota = await manager.save(nota);
-            await manager.save(NotaCredito.getEventoAuditoria(idusuario, 'R', null, nota));
+            await EventoAuditoriaUtil.registrar(manager, NotaCredito.getEventoAuditoria(idusuario, 'R', null, nota));
 
             for(let dn of detallesNota){
                 dn.idnotaCredito = nota.id;
                 await manager.save(dn);
-                await manager.save(NotaCreditoDetalle.getEventoAuditoria(idusuario, 'R', null, dn));
+                await EventoAuditoriaUtil.registrar(manager, NotaCreditoDetalle.getEventoAuditoria(idusuario, 'R', null, dn));
             }
 
             const talonNota = await this.talonarioRepo.findOneByOrFail({id: talonNotaView.id});
             const oldTalonNota = { ...talonNota };
             talonNota.ultimoNroUsado = nota.nroNota;
             await manager.save(talonNota);
-            await manager.save(Talonario.getEventoAuditoria(Usuario.ID_USUARIO_SISTEMA, 'M', oldTalonNota, talonNota));
+            await EventoAuditoriaUtil.registrar(manager, Talonario.getEventoAuditoria(Usuario.ID_USUARIO_SISTEMA, 'M', oldTalonNota, talonNota));
 
                         
         });

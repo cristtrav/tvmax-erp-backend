@@ -151,7 +151,7 @@ export class LoteDteService {
                     lote.detallesLote = lote.detallesLote.concat([detalleLote]);
                     await manager.save(detalleLote);
                 })
-                await manager.save(Lote.getEventoAuditoria(
+                await EventoAuditoriaUtil.registrar(manager, Lote.getEventoAuditoria(
                     Usuario.ID_USUARIO_SISTEMA, 'R', null, lote
                 ));
                 facturasElec = facturasElec.slice(this.TAMANIO_LOTE);
@@ -191,7 +191,7 @@ export class LoteDteService {
                     lote.detallesLote = lote.detallesLote.concat([detalleLote]);
                     await manager.save(detalleLote);
                 })
-                await manager.save(Lote.getEventoAuditoria(
+                await EventoAuditoriaUtil.registrar(manager, Lote.getEventoAuditoria(
                     Usuario.ID_USUARIO_SISTEMA, 'R', null, lote
                 ));
                 notasCredElec = notasCredElec.slice(this.TAMANIO_LOTE);
@@ -264,7 +264,7 @@ export class LoteDteService {
                             dte.fechaCambioEstado = respuestaLote.fecha;
                         }
                         dte.observacion = `${resultadoProc.detalle.codigo} - ${resultadoProc.detalle.mensaje}`
-                        await manager.save(DTE.getEventoAuditoria(Usuario.ID_USUARIO_SISTEMA, 'M', oldDte, dte));
+                        await EventoAuditoriaUtil.registrar(manager, DTE.getEventoAuditoria(Usuario.ID_USUARIO_SISTEMA, 'M', oldDte, dte));
                         await manager.save(dte);
 
                         //Actualizar estado de anulacion
@@ -278,7 +278,7 @@ export class LoteDteService {
                             const oldVenta = {...venta};
                             venta.anulado = true;
                             await manager.save(venta);
-                            await manager.save(EventoAuditoriaUtil.getEventoAuditoriaVenta(Usuario.ID_USUARIO_SISTEMA, 'M', oldVenta, venta))
+                            await EventoAuditoriaUtil.registrar(manager, EventoAuditoriaUtil.getEventoAuditoriaVenta(Usuario.ID_USUARIO_SISTEMA, 'M', oldVenta, venta))
 
                             const notaDetalles = await this.notaCreditoDetalleRepo.findBy({idnotaCredito: nota.id, eliminado: false});
 
@@ -287,7 +287,7 @@ export class LoteDteService {
                                 const oldCuota = { ...cuota }
                                 cuota.pagado = await this.pagoCuotaExists(cuota.id, venta.id);
                                 await manager.save(cuota);
-                                await manager.save(EventoAuditoriaUtil.getEventoAuditoriaCuota(3, 'M', oldCuota, cuota))
+                                await EventoAuditoriaUtil.registrar(manager, EventoAuditoriaUtil.getEventoAuditoriaCuota(3, 'M', oldCuota, cuota))
                             }
                         }
 
@@ -299,7 +299,7 @@ export class LoteDteService {
                 lote.consultado = true;
                 lote.fechaHoraConsulta = new Date();
                 lote.observacion = respuestaLote.mensaje;
-                await manager.save(Lote.getEventoAuditoria(Usuario.ID_USUARIO_SISTEMA, 'M', oldLote, lote));
+                await EventoAuditoriaUtil.registrar(manager, Lote.getEventoAuditoria(Usuario.ID_USUARIO_SISTEMA, 'M', oldLote, lote));
                 await manager.save(lote);
             }
         });

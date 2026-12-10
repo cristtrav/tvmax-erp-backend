@@ -70,7 +70,7 @@ export class MaterialesService {
         await this.datasource.transaction(async manager => {
             await manager.save(material);
             await manager.save(this.getExistenciaPorDefecto(material.id));
-            await manager.save(EventoAuditoriaUtil.getEventoAuditoriaMaterial(idusuario, 'R', oldMaterial, material));
+            await EventoAuditoriaUtil.registrar(manager, EventoAuditoriaUtil.getEventoAuditoriaMaterial(idusuario, 'R', oldMaterial, material));
         });
     }
 
@@ -110,7 +110,7 @@ export class MaterialesService {
                 for(let oldIdent of oldIdentificables) await manager.remove(oldIdent);
                 await manager.remove(oldMaterial);
             }
-            await manager.save(EventoAuditoriaUtil.getEventoAuditoriaMaterial(idusuario, 'M', oldMaterial, material));
+            await EventoAuditoriaUtil.registrar(manager, EventoAuditoriaUtil.getEventoAuditoriaMaterial(idusuario, 'M', oldMaterial, material));
         });
     }
 
@@ -121,7 +121,7 @@ export class MaterialesService {
 
         await this.datasource.transaction(async manager => {
             await manager.save(material);
-            await manager.save(EventoAuditoriaUtil.getEventoAuditoriaMaterial(idusuario, 'E', oldMaterial, material));
+            await EventoAuditoriaUtil.registrar(manager, EventoAuditoriaUtil.getEventoAuditoriaMaterial(idusuario, 'E', oldMaterial, material));
         })
     }
 

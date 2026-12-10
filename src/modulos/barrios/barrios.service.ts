@@ -5,6 +5,7 @@ import { Barrio } from '@database/entity/barrio.entity';
 import { Brackets, DataSource, Repository, SelectQueryBuilder } from 'typeorm';
 import { BarrioView } from '@database/view/barrio.view';
 import { EventoAuditoria } from '@database/entity/evento-auditoria.entity';
+import { EventoAuditoriaUtil } from '@globalutil/evento-auditoria-util';
 
 @Injectable()
 export class BarriosService {
@@ -70,7 +71,7 @@ export class BarriosService {
 
         await this.dataSource.manager.transaction(async (manager) => {
             await manager.save(b);
-            await manager.save(this.getEventoAuditoria(idusuario, "R", null, b));
+            await EventoAuditoriaUtil.registrar(manager, this.getEventoAuditoria(idusuario, "R", null, b));
         });
     }
 
@@ -82,7 +83,7 @@ export class BarriosService {
         const oldBarrio: Barrio = await this.barrioRepo.findOneByOrFail({ id: oldId });
         await this.dataSource.manager.transaction(async (manager) => {
             await manager.save(b);
-            await manager.save(this.getEventoAuditoria(idusuario, "M", oldBarrio, b));
+            await EventoAuditoriaUtil.registrar(manager, this.getEventoAuditoria(idusuario, "M", oldBarrio, b));
             if (oldBarrio.id !== b.id) await manager.remove(oldBarrio);
         });
     }
@@ -94,7 +95,7 @@ export class BarriosService {
 
         await this.dataSource.manager.transaction(async (manager) => {
             await manager.save(barrio);
-            await manager.save(this.getEventoAuditoria(idusuario, "E", oldBarrio, barrio));
+            await EventoAuditoriaUtil.registrar(manager, this.getEventoAuditoria(idusuario, "E", oldBarrio, barrio));
         });
     }
 

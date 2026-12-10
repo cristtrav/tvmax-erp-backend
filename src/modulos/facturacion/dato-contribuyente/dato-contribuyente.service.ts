@@ -3,6 +3,7 @@ import { DatoContribuyenteDTO } from '@dto/facturacion/dato-contribuyente.dto';
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { DataSource, Repository, SelectQueryBuilder } from 'typeorm';
+import { EventoAuditoriaUtil } from '@globalutil/evento-auditoria-util';
 
 @Injectable()
 export class DatoContribuyenteService {
@@ -32,7 +33,7 @@ export class DatoContribuyenteService {
             for(let dato of datos.map(dto => new DatoContribuyente().fromDTO(dto))) {
                 const oldValue = await this.datoContribuyenteRep.findOneBy({clave: dato.clave});
                 await manager.save(dato);
-                await manager.save(DatoContribuyente.getEventoAuditoria(idusuario, 'R', oldValue, dato))
+                await EventoAuditoriaUtil.registrar(manager, DatoContribuyente.getEventoAuditoria(idusuario, 'R', oldValue, dato))
             }
         });
     }

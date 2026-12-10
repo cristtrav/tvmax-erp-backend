@@ -56,14 +56,14 @@ export class CancelarVentaService {
             venta.anulado = true;    
             await manager.save(venta);
             
-            await manager.save(EventoAuditoriaUtil.getEventoAuditoriaVenta(idusuario, 'M', oldVenta, venta));
+            await EventoAuditoriaUtil.registrar(manager, EventoAuditoriaUtil.getEventoAuditoriaVenta(idusuario, 'M', oldVenta, venta));
 
             for (let detalle of venta.detalles.filter(deta => deta.idcuota != null)) {
                 const cuota = await this.cuotaRepo.findOneByOrFail({ id: detalle.idcuota });
                 const oldCuota = { ...cuota }
                 cuota.pagado = await this.utilVentaSrv.pagoCuotaExists(detalle.idcuota, idventa);
                 await manager.save(cuota);
-                await manager.save(EventoAuditoriaUtil.getEventoAuditoriaCuota(3, 'M', oldCuota, cuota))
+                await EventoAuditoriaUtil.registrar(manager, EventoAuditoriaUtil.getEventoAuditoriaCuota(3, 'M', oldCuota, cuota))
             }
 
             const oldFactElectronica = { ...factElectronica };
@@ -83,7 +83,7 @@ export class CancelarVentaService {
             else console.log('OBS Anulación: SIFEN DESACTIVADO');
 
             factElectronica.idestadoDocumentoSifen = EstadoDocumentoSifen.CANCELADO;
-            await manager.save(DTE.getEventoAuditoria(Usuario.ID_USUARIO_SISTEMA, 'M', oldFactElectronica, factElectronica));
+            await EventoAuditoriaUtil.registrar(manager, DTE.getEventoAuditoria(Usuario.ID_USUARIO_SISTEMA, 'M', oldFactElectronica, factElectronica));
             await manager.save(factElectronica);
             
         });

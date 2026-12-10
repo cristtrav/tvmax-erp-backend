@@ -3,6 +3,7 @@ import { MotivoReclamoDTO } from '@dto/reclamos/motivo.dto';
 import { HttpException, HttpStatus, Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Brackets, DataSource, Repository, SelectQueryBuilder } from 'typeorm';
+import { EventoAuditoriaUtil } from '@globalutil/evento-auditoria-util';
 
 @Injectable()
 export class MotivosService {    
@@ -55,7 +56,7 @@ export class MotivosService {
 
         await this.datasource.transaction(async manager => {
             await manager.save(motivo);
-            await manager.save(Motivo.getEventoAuditoria(idusuario, 'R', oldMotivo, motivo));
+            await EventoAuditoriaUtil.registrar(manager, Motivo.getEventoAuditoria(idusuario, 'R', oldMotivo, motivo));
         });
     }
 
@@ -71,7 +72,7 @@ export class MotivosService {
 
         await this.datasource.transaction(async manager => {
             await manager.save(motivo);
-            await manager.save(Motivo.getEventoAuditoria(idusuario, 'M', oldMotivo, motivo));
+            await EventoAuditoriaUtil.registrar(manager, Motivo.getEventoAuditoria(idusuario, 'M', oldMotivo, motivo));
             if(oldId != motivo.id) await manager.remove(oldMotivo);
         })
     }
@@ -86,7 +87,7 @@ export class MotivosService {
 
         await this.datasource.transaction(async manager => {
             await manager.save(motivo);
-            await manager.save(Motivo.getEventoAuditoria(idusuario, 'E', oldMotivo, motivo));
+            await EventoAuditoriaUtil.registrar(manager, Motivo.getEventoAuditoria(idusuario, 'E', oldMotivo, motivo));
         })
     }
 

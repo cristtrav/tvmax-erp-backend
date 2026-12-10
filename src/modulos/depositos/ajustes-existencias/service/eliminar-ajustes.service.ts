@@ -5,6 +5,7 @@ import { MaterialIdentificable } from '@database/entity/depositos/material-ident
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { DataSource, Repository } from 'typeorm';
+import { EventoAuditoriaUtil } from '@globalutil/evento-auditoria-util';
 
 @Injectable()
 export class EliminarAjustesService {
@@ -33,9 +34,9 @@ export class EliminarAjustesService {
 
         await this.datasource.transaction(async manager => {
             await manager.save(ajuste);
-            await manager.save(AjusteExistencia.getEventoAuditoria(idusuario, 'E', oldAjuste, ajuste));
+            await EventoAuditoriaUtil.registrar(manager, AjusteExistencia.getEventoAuditoria(idusuario, 'E', oldAjuste, ajuste));
             await manager.save(existencia)
-            await manager.save(Existencia.getEventoAuditoria(idusuario, 'M', oldExistencia, existencia));
+            await EventoAuditoriaUtil.registrar(manager, Existencia.getEventoAuditoria(idusuario, 'M', oldExistencia, existencia));
 
             const ajustesIdentificables = await this.ajusteMaterialIdentificableRepo.findBy({
                 idajusteExistencia: ajuste.id,

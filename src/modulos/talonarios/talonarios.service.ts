@@ -4,6 +4,7 @@ import { Talonario } from '@database/entity/facturacion/talonario.entity';
 import { DataSource, Repository, SelectQueryBuilder } from 'typeorm';
 import { TalonarioView } from '@database/view/facturacion/talonario.view';
 import { FormatoFactura } from '@database/entity/formato-factura.entity';
+import { EventoAuditoriaUtil } from '@globalutil/evento-auditoria-util';
 
 @Injectable()
 export class TalonariosService {
@@ -62,7 +63,7 @@ export class TalonariosService {
 
         await this.datasource.transaction(async manager => {
             await manager.save(t);
-            await manager.save(Talonario.getEventoAuditoria(idusuario, 'R', oldTimbrado, t));
+            await EventoAuditoriaUtil.registrar(manager, Talonario.getEventoAuditoria(idusuario, 'R', oldTimbrado, t));
         });
     }
 
@@ -75,7 +76,7 @@ export class TalonariosService {
         
         await this.datasource.transaction(async manager => {
             await manager.save(t);
-            await manager.save(Talonario.getEventoAuditoria(idusuario, 'M', oldTimbrado, t));
+            await EventoAuditoriaUtil.registrar(manager, Talonario.getEventoAuditoria(idusuario, 'M', oldTimbrado, t));
         })
     }
 
@@ -86,7 +87,7 @@ export class TalonariosService {
 
         await this.datasource.transaction(async manager => {
             await manager.save(timbrado);
-            await manager.save(Talonario.getEventoAuditoria(idusuario, 'E', oldTimbrado, timbrado));
+            await EventoAuditoriaUtil.registrar(manager, Talonario.getEventoAuditoria(idusuario, 'E', oldTimbrado, timbrado));
         });
     }
 

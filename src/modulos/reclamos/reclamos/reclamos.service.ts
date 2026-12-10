@@ -11,6 +11,7 @@ import { FinalizacionReclamoDTO } from '@dto/reclamos/finalizacion-reclamo.dto';
 import { HttpException, HttpStatus, Injectable, OnModuleInit } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Brackets, DataSource, Repository, SelectQueryBuilder } from 'typeorm';
+import { EventoAuditoriaUtil } from '@globalutil/evento-auditoria-util';
 
 type QueriesType = {[name: string]: any}
 type UsuarioType = 'registro' | 'responsable';
@@ -105,13 +106,13 @@ export class ReclamosService implements OnModuleInit {
             reclamo.fechaHoraCambioEstado = new Date();
             reclamo.idusuarioRegistro = idusuario;
             idreclamo = (await manager.save(reclamo)).id;
-            await manager.save(Reclamo.getEventoAuditoria(idusuario, 'R', null, reclamo));
+            await EventoAuditoriaUtil.registrar(manager, Reclamo.getEventoAuditoria(idusuario, 'R', null, reclamo));
 
             for(let detalle of detalles){
                 delete detalle.id;
                 detalle.idreclamo = idreclamo;
                 await manager.save(detalle);
-                await manager.save(DetalleReclamo.getEventoAuditoria(idusuario, 'R', null, detalle));
+                await EventoAuditoriaUtil.registrar(manager, DetalleReclamo.getEventoAuditoria(idusuario, 'R', null, detalle));
             }
 
             const evento = new EventoCambioEstado();
@@ -136,13 +137,13 @@ export class ReclamosService implements OnModuleInit {
 
         await this.datasource.transaction(async manager => {
             await manager.save(reclamo);
-            await manager.save(Reclamo.getEventoAuditoria(idusuario, 'M', oldReclamo, reclamo));
+            await EventoAuditoriaUtil.registrar(manager, Reclamo.getEventoAuditoria(idusuario, 'M', oldReclamo, reclamo));
 
             for(let detalleEliminado of detallesEliminados){
                 const oldDetalle = {...detalleEliminado};
                 detalleEliminado.eliminado = true;
                 await manager.save(detalleEliminado);
-                await manager.save(DetalleReclamo.getEventoAuditoria(idusuario, 'E', oldDetalle, detalleEliminado));
+                await EventoAuditoriaUtil.registrar(manager, DetalleReclamo.getEventoAuditoria(idusuario, 'E', oldDetalle, detalleEliminado));
             }
 
             for(let detalle of detalles){
@@ -151,7 +152,7 @@ export class ReclamosService implements OnModuleInit {
                     detalle.idreclamo = reclamo.id;
                 }
                 await manager.save(detalle);
-                await manager.save(DetalleReclamo.getEventoAuditoria(
+                await EventoAuditoriaUtil.registrar(manager, DetalleReclamo.getEventoAuditoria(
                     idusuario,
                     detalle.id == null ? 'R' : 'M',
                     oldDetalles.find(od => od.id == detalle.id),
@@ -163,7 +164,7 @@ export class ReclamosService implements OnModuleInit {
                     const oldMatUtil = { ...matUtil };
                     matUtil.eliminado = true;
                     await manager.save(matUtil);
-                    await manager.save(MaterialUtilizado.getEventoAuditoria(idusuario, 'E', oldMatUtil, matUtil));
+                    await EventoAuditoriaUtil.registrar(manager, MaterialUtilizado.getEventoAuditoria(idusuario, 'E', oldMatUtil, matUtil));
                 }
             }
             if(oldReclamo.estado != reclamo.estado){                
@@ -191,12 +192,12 @@ export class ReclamosService implements OnModuleInit {
         await this.datasource.transaction(async manager => {
             reclamo.eliminado = true;
             await manager.save(reclamo);
-            await manager.save(Reclamo.getEventoAuditoria(idusuario, 'E', oldReclamo, reclamo));
+            await EventoAuditoriaUtil.registrar(manager, Reclamo.getEventoAuditoria(idusuario, 'E', oldReclamo, reclamo));
             for(let detalle of reclamo.detalles){
                 const oldDetalle = { ...detalle };
                 detalle.eliminado = false;
                 await manager.save(detalle);
-                await manager.save(DetalleReclamo.getEventoAuditoria(idusuario, 'E', oldDetalle, detalle));
+                await EventoAuditoriaUtil.registrar(manager, DetalleReclamo.getEventoAuditoria(idusuario, 'E', oldDetalle, detalle));
             }
         })
     }
@@ -213,7 +214,7 @@ export class ReclamosService implements OnModuleInit {
         reclamo.estado = 'ASI';
         await this.datasource.transaction(async manager => {
             await manager.save(reclamo);
-            await manager.save(Reclamo.getEventoAuditoria(idusuario, 'M', oldReclamo, reclamo));
+            await EventoAuditoriaUtil.registrar(manager, Reclamo.getEventoAuditoria(idusuario, 'M', oldReclamo, reclamo));
 
             const evento = new EventoCambioEstado();
             evento.estado = reclamo.estado;
@@ -231,7 +232,7 @@ export class ReclamosService implements OnModuleInit {
         reclamo.estado = 'PEN';
         await this.datasource.transaction(async manager => {
             await manager.save(reclamo);
-            await manager.save(Reclamo.getEventoAuditoria(idusuario, 'M', oldReclamo, reclamo));
+            await EventoAuditoriaUtil.registrar(manager, Reclamo.getEventoAuditoria(idusuario, 'M', oldReclamo, reclamo));
 
             const evento = new EventoCambioEstado();
             evento.estado = reclamo.estado;
@@ -268,13 +269,13 @@ export class ReclamosService implements OnModuleInit {
 
         await this.datasource.transaction(async manager => {
             await manager.save(reclamo);
-            await manager.save(Reclamo.getEventoAuditoria(idusuario, 'M', oldReclamo, reclamo));
+            await EventoAuditoriaUtil.registrar(manager, Reclamo.getEventoAuditoria(idusuario, 'M', oldReclamo, reclamo));
             if(data.estado != 'FIN' && data.estado != 'OTR'){
                 for(let matUtil of materialesUtilizados){
                     const oldMatUtil = { ...matUtil };
                     matUtil.eliminado = true;
                     await manager.save(matUtil);
-                    await manager.save(MaterialUtilizado.getEventoAuditoria(idusuario, 'E', oldMatUtil, matUtil));
+                    await EventoAuditoriaUtil.registrar(manager, MaterialUtilizado.getEventoAuditoria(idusuario, 'E', oldMatUtil, matUtil));
                 }
             }
             const evento = new EventoCambioEstado();
@@ -305,12 +306,12 @@ export class ReclamosService implements OnModuleInit {
 
         await this.datasource.transaction(async manager => {
             await manager.save(reclamo);
-            await manager.save(Reclamo.getEventoAuditoria(idusuario, 'M', oldReclamo, reclamo));
+            await EventoAuditoriaUtil.registrar(manager, Reclamo.getEventoAuditoria(idusuario, 'M', oldReclamo, reclamo));
 
             for(let materialUtilizado of finalizacion.materialesutilizados){
                 delete materialUtilizado.id;
                 await manager.save(MaterialUtilizado.fromDTO(materialUtilizado));
-                await manager.save(MaterialUtilizado.getEventoAuditoria(idusuario, 'R', null, materialUtilizado));
+                await EventoAuditoriaUtil.registrar(manager, MaterialUtilizado.getEventoAuditoria(idusuario, 'R', null, materialUtilizado));
             }
 
             const evento = new EventoCambioEstado();
@@ -341,26 +342,26 @@ export class ReclamosService implements OnModuleInit {
 
         await this.datasource.transaction(async manager => {
             await manager.save(reclamo);
-            await manager.save(Reclamo.getEventoAuditoria(idusuario, 'M', oldReclamo, reclamo));
+            await EventoAuditoriaUtil.registrar(manager, Reclamo.getEventoAuditoria(idusuario, 'M', oldReclamo, reclamo));
 
             for(let materialUtilizado of materialesEliminados){
                 const oldMaterialUtilizado = { ... materialUtilizado };
                 materialUtilizado.eliminado = true;
                 await manager.save(materialUtilizado);
-                await manager.save(MaterialUtilizado.getEventoAuditoria(idusuario, 'E', oldMaterialUtilizado, materialUtilizado));
+                await EventoAuditoriaUtil.registrar(manager, MaterialUtilizado.getEventoAuditoria(idusuario, 'E', oldMaterialUtilizado, materialUtilizado));
             }
 
             for(let materialUtilizadoDto of materialesPersistentes){
                 const materialUtilizado = MaterialUtilizado.fromDTO(materialUtilizadoDto);
                 const oldMaterialUtilizado = { ...materialUtilizado };
                 await manager.save(materialUtilizado);
-                await manager.save(MaterialUtilizado.getEventoAuditoria(idusuario, 'M', oldMaterialUtilizado, materialUtilizado));
+                await EventoAuditoriaUtil.registrar(manager, MaterialUtilizado.getEventoAuditoria(idusuario, 'M', oldMaterialUtilizado, materialUtilizado));
             }
 
             for(let materialUtilizadoDto of materialesNuevos){
                 const materialUtilizado = MaterialUtilizado.fromDTO(materialUtilizadoDto);
                 await manager.save(materialUtilizado);
-                await manager.save(MaterialUtilizado.getEventoAuditoria(idusuario, 'R', null, materialUtilizado));
+                await EventoAuditoriaUtil.registrar(manager, MaterialUtilizado.getEventoAuditoria(idusuario, 'R', null, materialUtilizado));
             }
         });
     }

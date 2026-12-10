@@ -9,6 +9,7 @@ import { EventoAuditoria } from '@database/entity/evento-auditoria.entity';
 import { Rol } from '@database/entity/rol.entity';
 import { RolUsuario } from '@database/entity/rol-usuario.entity';
 import { RolView } from '@database/view/rol.view';
+import { EventoAuditoriaUtil } from '@globalutil/evento-auditoria-util';
 
 @Injectable()
 export class UsuariosService {
@@ -105,7 +106,7 @@ export class UsuariosService {
                     await manager.save(rolusuario);
                 }
             }
-            await manager.save(this.getEventoAuditoria(idusuario, 'R', oldUsuario, u));
+            await EventoAuditoriaUtil.registrar(manager, this.getEventoAuditoria(idusuario, 'R', oldUsuario, u));
         });
     }
 
@@ -144,7 +145,7 @@ export class UsuariosService {
             else delete u.password;
 
             await manager.save(u);
-            await manager.save(this.getEventoAuditoria(idusuario, 'M', oldUsuario, u));
+            await EventoAuditoriaUtil.registrar(manager, this.getEventoAuditoria(idusuario, 'M', oldUsuario, u));
             if(idroles){
                 for(let oldRolUsuario of oldRolesUsuarios) await manager.remove(oldRolUsuario);
                 for(let idrol of idroles){
@@ -164,7 +165,7 @@ export class UsuariosService {
         usuario.eliminado = true;
         await this.datasource.transaction(async manager => {
             await manager.save(usuario);
-            await manager.save(this.getEventoAuditoria(idusuario, 'E', oldUsuario, usuario));
+            await EventoAuditoriaUtil.registrar(manager, this.getEventoAuditoria(idusuario, 'E', oldUsuario, usuario));
         })
     }
 

@@ -7,6 +7,7 @@ import { EstadoDocumentoSifen } from '@database/entity/facturacion/estado-docume
 import { SifenApiUtilService } from '../../sifen/sifen-utils/services/sifen/sifen-api-util.service';
 import { Usuario } from '@database/entity/usuario.entity';
 import { ConsultaDTEMessageService } from '@modulos/sifen/sifen-utils/services/consultas/consulta-dte-message.service';
+import { EventoAuditoriaUtil } from '@globalutil/evento-auditoria-util';
 
 const appendIdOnSort: string[] = [
     "fechafactura",
@@ -126,7 +127,7 @@ export class VentasService {
             }else{
                 console.log(`idventa: ${id}, ${respuesta.codigo} - ${respuesta.mensaje}`);
             }
-            await manager.save(DTE.getEventoAuditoria(Usuario.ID_USUARIO_SISTEMA, 'M', oldFacturaElectronica, facturaElectronica));
+            await EventoAuditoriaUtil.registrar(manager, DTE.getEventoAuditoria(Usuario.ID_USUARIO_SISTEMA, 'M', oldFacturaElectronica, facturaElectronica));
             await manager.save(facturaElectronica);
         })
     }

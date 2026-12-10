@@ -6,6 +6,7 @@ import { DetalleMovimientoMaterial } from '@database/entity/depositos/detalle-mo
 import { Existencia } from '@database/entity/depositos/existencia.entity';
 import { Usuario } from '@database/entity/usuario.entity';
 import { MaterialIdentificable } from '@database/entity/depositos/material-identificable.entity';
+import { EventoAuditoriaUtil } from '@globalutil/evento-auditoria-util';
 
 @Injectable()
 export class EliminarMovimientoMaterialService {
@@ -37,7 +38,7 @@ export class EliminarMovimientoMaterialService {
         const oldMovimiento = { ...movimiento };
         movimiento.eliminado = true;
         await manager.save(movimiento);
-        await manager.save(MovimientoMaterial.getEventoAuditoria(idusuario, 'E', oldMovimiento, movimiento));
+        await EventoAuditoriaUtil.registrar(manager, MovimientoMaterial.getEventoAuditoria(idusuario, 'E', oldMovimiento, movimiento));
     }
 
     private async actualizarExistencias(
@@ -64,7 +65,7 @@ export class EliminarMovimientoMaterialService {
 
             existencia.cantidad = `${nuevaCantidad}`;
             await manager.save(existencia);
-            await manager.save(Existencia.getEventoAuditoria(Usuario.ID_USUARIO_SISTEMA, 'M', oldExistencia, existencia));
+            await EventoAuditoriaUtil.registrar(manager, Existencia.getEventoAuditoria(Usuario.ID_USUARIO_SISTEMA, 'M', oldExistencia, existencia));
         }
     }
 
@@ -122,7 +123,7 @@ export class EliminarMovimientoMaterialService {
             movimientoReferencia.idmovimientoReferencia = null;
             movimientoReferencia.devuelto = false;
             await manager.save(movimientoReferencia);
-            await manager.save(MovimientoMaterial.getEventoAuditoria(Usuario.ID_USUARIO_SISTEMA, 'M', oldMovimientoReferencia, movimientoReferencia));
+            await EventoAuditoriaUtil.registrar(manager, MovimientoMaterial.getEventoAuditoria(Usuario.ID_USUARIO_SISTEMA, 'M', oldMovimientoReferencia, movimientoReferencia));
         });
         
     }

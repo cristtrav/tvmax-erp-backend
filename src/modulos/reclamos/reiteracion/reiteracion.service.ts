@@ -4,6 +4,7 @@ import { ReiteracionView } from '@database/view/reclamos/reiteracion.view';
 import { HttpException, HttpStatus, Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { DataSource, Repository, SelectQueryBuilder } from 'typeorm';
+import { EventoAuditoriaUtil } from '@globalutil/evento-auditoria-util';
 
 type QueriesType = {[name: string]: any}
 
@@ -62,9 +63,9 @@ export class ReiteracionService {
         reclamo.motivoReiteracion = reiteracion.observacion;
         await this.datasource.transaction(async manager => {
             await manager.save(reclamo);
-            await manager.save(Reclamo.getEventoAuditoria(idusuario, 'M', oldReclamo, reclamo));
+            await EventoAuditoriaUtil.registrar(manager, Reclamo.getEventoAuditoria(idusuario, 'M', oldReclamo, reclamo));
             await manager.save(reiteracion);
-            await manager.save(Reiteracion.getEventoAuditoria(idusuario, 'R', null, reiteracion));
+            await EventoAuditoriaUtil.registrar(manager, Reiteracion.getEventoAuditoria(idusuario, 'R', null, reiteracion));
         });
     }
 
@@ -77,7 +78,7 @@ export class ReiteracionService {
         
         await this.datasource.transaction(async manager => {
             await manager.save(reiteracion);
-            await manager.save(Reiteracion.getEventoAuditoria(idusuario, 'M', oldReiteracion, reiteracion));
+            await EventoAuditoriaUtil.registrar(manager, Reiteracion.getEventoAuditoria(idusuario, 'M', oldReiteracion, reiteracion));
             if(oldId != reiteracion.id) await manager.remove(oldReiteracion);
         })
     }
@@ -101,10 +102,10 @@ export class ReiteracionService {
         reclamo.motivoReiteracion = ultReiteracion ? ultReiteracion.observacion : null;
         await this.datasource.transaction(async manager => {
             await manager.save(reiteracion);
-            await manager.save(Reiteracion.getEventoAuditoria(idusuario, 'E', oldReiteracion, reiteracion));
+            await EventoAuditoriaUtil.registrar(manager, Reiteracion.getEventoAuditoria(idusuario, 'E', oldReiteracion, reiteracion));
 
             await manager.save(reclamo);
-            await manager.save(Reclamo.getEventoAuditoria(idusuario, 'M', oldReclamo, reclamo));
+            await EventoAuditoriaUtil.registrar(manager, Reclamo.getEventoAuditoria(idusuario, 'M', oldReclamo, reclamo));
         });
     }
     

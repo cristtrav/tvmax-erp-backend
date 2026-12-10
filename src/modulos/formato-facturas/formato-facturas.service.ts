@@ -43,7 +43,7 @@ export class FormatoFacturasService {
     async create(formato: FormatoFactura, idusuario: number) {
         await this.datasource.transaction(async manager => {
             await manager.save(formato);
-            await manager.save(EventoAuditoriaUtil.getEventoAuditoriaFormatosFacturas(idusuario, 'R', null, formato));
+            await EventoAuditoriaUtil.registrar(manager, EventoAuditoriaUtil.getEventoAuditoriaFormatosFacturas(idusuario, 'R', null, formato));
         });
     }
 
@@ -52,7 +52,7 @@ export class FormatoFacturasService {
         formato.id = oldFormato.id;
         await this.datasource.transaction(async manager => {
             await manager.save(formato);
-            await manager.save(EventoAuditoriaUtil.getEventoAuditoriaFormatosFacturas(idusuario, 'M', oldFormato, formato));
+            await EventoAuditoriaUtil.registrar(manager, EventoAuditoriaUtil.getEventoAuditoriaFormatosFacturas(idusuario, 'M', oldFormato, formato));
         });
     }
 
@@ -62,7 +62,7 @@ export class FormatoFacturasService {
         formato.eliminado = true;
         await this.datasource.transaction(async manager => {
             await manager.save(formato);
-            await manager.save(EventoAuditoriaUtil.getEventoAuditoriaFormatosFacturas(idusuario, 'E', oldFormato, formato));
+            await EventoAuditoriaUtil.registrar(manager, EventoAuditoriaUtil.getEventoAuditoriaFormatosFacturas(idusuario, 'E', oldFormato, formato));
         })
     }
 }

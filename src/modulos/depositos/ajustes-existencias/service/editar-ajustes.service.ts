@@ -6,6 +6,7 @@ import { AjusteExistenciaDTO } from '@dto/depositos/ajuste-existencia.dto';
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { DataSource, Repository } from 'typeorm';
+import { EventoAuditoriaUtil } from '@globalutil/evento-auditoria-util';
 
 @Injectable()
 export class EditarAjustesService {
@@ -40,9 +41,9 @@ export class EditarAjustesService {
         
         await this.datasource.transaction(async manager => {
             await manager.save(ajuste);
-            await manager.save(AjusteExistencia.getEventoAuditoria(idusuario, 'M', oldAjuste, ajuste));
+            await EventoAuditoriaUtil.registrar(manager, AjusteExistencia.getEventoAuditoria(idusuario, 'M', oldAjuste, ajuste));
             await manager.save(existencia);
-            await manager.save(Existencia.getEventoAuditoria(idusuario, 'M', oldExistencia, existencia));
+            await EventoAuditoriaUtil.registrar(manager, Existencia.getEventoAuditoria(idusuario, 'M', oldExistencia, existencia));
 
             if(ajustesIdentificables){
                 for(let aji of ajustesIdentificables){

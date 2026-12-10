@@ -2,6 +2,7 @@ import { ActividadEconomica } from '@database/entity/facturacion/actividad-econo
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { DataSource, Repository, SelectQueryBuilder } from 'typeorm';
+import { EventoAuditoriaUtil } from '@globalutil/evento-auditoria-util';
 
 @Injectable()
 export class ActividadEconomicaService {
@@ -40,7 +41,7 @@ export class ActividadEconomicaService {
 
     public async create(actividad: ActividadEconomica, idusuario: number){
         await this.datasource.transaction(async manager => {
-            await manager.save(ActividadEconomica.getEventoAuditoria(idusuario, 'R', null, actividad))
+            await EventoAuditoriaUtil.registrar(manager, ActividadEconomica.getEventoAuditoria(idusuario, 'R', null, actividad))
             await manager.save(actividad);
         })
     }
@@ -48,7 +49,7 @@ export class ActividadEconomicaService {
     public async edit(oldId: string, actividad: ActividadEconomica, idusuario: number){
         const oldActividad = await this.actividadEconomicaRepo.findOneBy({id: oldId});
         await this.datasource.transaction(async manager => {
-            await manager.save(ActividadEconomica.getEventoAuditoria(idusuario, 'M', oldActividad, actividad));
+            await EventoAuditoriaUtil.registrar(manager, ActividadEconomica.getEventoAuditoria(idusuario, 'M', oldActividad, actividad));
             await manager.save(actividad);
             if(actividad.id != oldId) await manager.remove(oldActividad);
         })
@@ -57,7 +58,7 @@ export class ActividadEconomicaService {
     public async delete(id: string, idusuario: number){
         const oldActividad = await this.actividadEconomicaRepo.findOneBy({ id });
         await this.datasource.transaction(async manager => {
-            await manager.save(ActividadEconomica.getEventoAuditoria(idusuario, 'E', oldActividad, null));
+            await EventoAuditoriaUtil.registrar(manager, ActividadEconomica.getEventoAuditoria(idusuario, 'E', oldActividad, null));
             await manager.remove(oldActividad);
         })
     }

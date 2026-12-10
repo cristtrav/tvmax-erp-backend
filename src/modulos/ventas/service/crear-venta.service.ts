@@ -51,28 +51,28 @@ export class CrearVentaService {
         await this.datasource.transaction(async manager => {
             idventa = (await manager.save(venta)).id;
             venta.pagado = venta.condicion == 'CON';
-            await manager.save(EventoAuditoriaUtil.getEventoAuditoriaVenta(idusuario, 'R', null, venta));
+            await EventoAuditoriaUtil.registrar(manager, EventoAuditoriaUtil.getEventoAuditoriaVenta(idusuario, 'R', null, venta));
 
             if(venta.condicion == 'CON'){
                 const cobro = await this.utilVentaSrv.crearCobro(venta, idusuario);
                 await manager.save(cobro);
-                await manager.save(EventoAuditoriaUtil.getEventoAuditoriaCobro(3, 'R', null, cobro));
+                await EventoAuditoriaUtil.registrar(manager, EventoAuditoriaUtil.getEventoAuditoriaCobro(3, 'R', null, cobro));
             }
             
             talonario.ultimoNroUsado = venta.nroFactura;
             await manager.save(talonario);
-            await manager.save(Talonario.getEventoAuditoria(Usuario.ID_USUARIO_SISTEMA, 'M', oldTalonario, talonario));
+            await EventoAuditoriaUtil.registrar(manager, Talonario.getEventoAuditoria(Usuario.ID_USUARIO_SISTEMA, 'M', oldTalonario, talonario));
 
             for (let detalle of detalles) {
                 detalle.venta = venta;
                 await manager.save(detalle);
-                await manager.save(EventoAuditoriaUtil.getEventoAuditoriaDetalleVenta(idusuario, 'R', null, detalle));
+                await EventoAuditoriaUtil.registrar(manager, EventoAuditoriaUtil.getEventoAuditoriaDetalleVenta(idusuario, 'R', null, detalle));
                 if (!venta.anulado && !venta.eliminado && detalle.idcuota) {
                     const cuota = await this.cuotaRepo.findOneByOrFail({ id: detalle.idcuota });
                     const oldCuota = { ...cuota };
                     cuota.pagado = true;
                     await manager.save(cuota);
-                    await manager.save(EventoAuditoriaUtil.getEventoAuditoriaCuota(3, 'M', oldCuota, cuota));
+                    await EventoAuditoriaUtil.registrar(manager, EventoAuditoriaUtil.getEventoAuditoriaCuota(3, 'M', oldCuota, cuota));
 
                     if(cuota.codigoGrupo != null) await this.utilVentaSrv.actualizarCuotaGrupo(
                         cuota.codigoGrupo,
@@ -84,7 +84,7 @@ export class CrearVentaService {
             
             if(talonario.timbrado.electronico){
                 let facturaElectronica = await this.facturaElectronicaUtilSrv.generarDTE(venta, detalles);
-                await manager.save(DTE.getEventoAuditoria(idusuario, 'R', null, facturaElectronica));
+                await EventoAuditoriaUtil.registrar(manager, DTE.getEventoAuditoria(idusuario, 'R', null, facturaElectronica));
                 facturaElectronica = await manager.save(facturaElectronica);
                 venta.iddte = facturaElectronica.id;
                 await manager.save(venta);

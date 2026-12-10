@@ -1,5 +1,6 @@
 import { registerAs } from "@nestjs/config";
 import { join } from "path";
+import { EventoAuditoriaSubscriber } from "@database/subscriber/evento-auditoria.subscriber";
 
 export default registerAs('database', () => ({
     type: 'postgres',
@@ -13,6 +14,7 @@ export default registerAs('database', () => ({
         join(__dirname, '..', '/database/entity/**/*.entity{.ts,.js}'),
         join(__dirname, '..', '/database/view/**/*.view{.ts,.js}')
     ],
+    subscribers: [EventoAuditoriaSubscriber],
     extra: {
         poolSize: 20,
         connectionTimeoutMillis: 30000,

@@ -1,7 +1,29 @@
 import { EventoAuditoria } from "@database/entity/evento-auditoria.entity";
 import { TablasAuditoriaList } from "@database/tablas-auditoria.list";
+import { EntityManager } from "typeorm";
+import { AuditoriaDiffUtil } from "./auditoria-diff.util";
 
 export class EventoAuditoriaUtil{
+
+    /**
+     * Guarda el evento de auditoría. En las modificaciones (M) guarda solo los campos que
+     * cambiaron, y si no cambió ninguno no guarda nada y devuelve null.
+     * Usar siempre en lugar de manager.save(evento).
+     */
+    public static async registrar(manager: EntityManager, evento: EventoAuditoria): Promise<EventoAuditoria | null> {
+        if(!this.reducirEstados(evento)) return null;
+        return manager.save(evento);
+    }
+
+    /**
+     * Deja en el evento solo los campos que cambiaron. Devuelve false si es una modificación sin cambios.
+     */
+    public static reducirEstados(evento: EventoAuditoria): boolean {
+        const reducidos = AuditoriaDiffUtil.reducir(evento.idtabla, evento.operacion, evento.estadoanterior, evento.estadonuevo);
+        evento.estadoanterior = reducidos.anterior;
+        evento.estadonuevo = reducidos.nuevo;
+        return !reducidos.sinCambios;
+    }
 
     public static getEventoAuditoria(
         idtabla: number,

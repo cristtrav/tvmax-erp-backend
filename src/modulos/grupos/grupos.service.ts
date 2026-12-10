@@ -4,6 +4,7 @@ import { TablasAuditoriaList } from '@database/tablas-auditoria.list';
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Brackets, DataSource, Repository, SelectQueryBuilder } from 'typeorm';
+import { EventoAuditoriaUtil } from '@globalutil/evento-auditoria-util';
 
 @Injectable()
 export class GruposService {
@@ -62,7 +63,7 @@ export class GruposService {
     async create(g: Grupo, idusuario: number) {
         await this.dataSource.manager.transaction(async (manager) => {
             await manager.save(g);
-            await manager.save(this.getEventoAuditoria(idusuario, 'R', null, g));
+            await EventoAuditoriaUtil.registrar(manager, this.getEventoAuditoria(idusuario, 'R', null, g));
         });
     }
 
@@ -71,7 +72,7 @@ export class GruposService {
 
         await this.dataSource.manager.transaction(async (manager)=>{
             await manager.save(g);
-            await manager.save(this.getEventoAuditoria(idusuario, 'M', oldGrupo, g));
+            await EventoAuditoriaUtil.registrar(manager, this.getEventoAuditoria(idusuario, 'M', oldGrupo, g));
             if(oldGrupo.id !== g.id) await manager.remove(oldGrupo);
         });
     }
@@ -83,7 +84,7 @@ export class GruposService {
 
         await this.dataSource.manager.transaction(async (manager)=>{
             await manager.save(grupo);
-            await manager.save(this.getEventoAuditoria(idusuario, 'E', oldGrupo, grupo));
+            await EventoAuditoriaUtil.registrar(manager, this.getEventoAuditoria(idusuario, 'E', oldGrupo, grupo));
         });
     }
 

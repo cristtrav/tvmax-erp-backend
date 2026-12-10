@@ -1,5 +1,11 @@
 import { Column, Entity, PrimaryGeneratedColumn } from "typeorm";
 
+/**
+ * Guardar con EventoAuditoriaUtil.registrar: en las modificaciones (M) deja solo los campos que
+ * cambiaron, más el identificador del registro, y no guarda las que no tienen cambios.
+ * EventoAuditoriaSubscriber reduce también los eventos guardados con manager.save.
+ * Ver AuditoriaDiffUtil.
+ */
 @Entity({name: 'evento_auditoria'})
 export class EventoAuditoria {
 

@@ -95,7 +95,7 @@ export class CuotasService {
         await queryRunner.startTransaction();
         try {
             await queryRunner.manager.save(c);
-            await queryRunner.manager.save(this.getEventoAuditoria(idusuario, 'R', null, c));
+            await EventoAuditoriaUtil.registrar(queryRunner.manager, this.getEventoAuditoria(idusuario, 'R', null, c));
             if(c.codigoGrupo != null)
                 await this.actualizarNumeracionCuotas(c.codigoGrupo, c.idsuscripcion, c.idservicio, queryRunner.manager);
             await queryRunner.commitTransaction();
@@ -116,7 +116,7 @@ export class CuotasService {
 
             const oldCuota: Cuota = await this.cuotaRepo.findOneByOrFail({ id: oldid });
             const newCuota = await queryRunner.manager.save(c);
-            await queryRunner.manager.save(this.getEventoAuditoria(idusuario, "M", oldCuota, newCuota));
+            await EventoAuditoriaUtil.registrar(queryRunner.manager, this.getEventoAuditoria(idusuario, "M", oldCuota, newCuota));
             if (oldid != c.id) await queryRunner.manager.remove(oldCuota);
             
             if(oldCuota.codigoGrupo != null)
@@ -142,7 +142,7 @@ export class CuotasService {
         await queryRunner.startTransaction();
         try{
             await queryRunner.manager.save(cuota);
-            await queryRunner.manager.save(this.getEventoAuditoria(idusuario, 'E', oldCuota, cuota));
+            await EventoAuditoriaUtil.registrar(queryRunner.manager, this.getEventoAuditoria(idusuario, 'E', oldCuota, cuota));
             if(cuota.codigoGrupo != null)
                 await this.actualizarNumeracionCuotas(cuota.codigoGrupo, cuota.idsuscripcion, cuota.idservicio, queryRunner.manager);
             await queryRunner.commitTransaction();
@@ -197,7 +197,7 @@ export class CuotasService {
                 cuota.idservicio = suscripcion.idservicio;
                 await this.datasource.transaction(async manager => {
                     await manager.save(cuota);
-                    await manager.save(EventoAuditoriaUtil.getEventoAuditoriaCuota(3, 'R', null, cuota));
+                    await EventoAuditoriaUtil.registrar(manager, EventoAuditoriaUtil.getEventoAuditoriaCuota(3, 'R', null, cuota));
                     cantCuotasGeneradas++;
                 })
             } else cantSuscripcionesOmitidas++
@@ -236,7 +236,7 @@ export class CuotasService {
                 }
 
                 await manager.save(nuevaCuota);
-                await manager.save(EventoAuditoriaUtil.getEventoAuditoriaCuota(idusuario, 'R', null, nuevaCuota));
+                await EventoAuditoriaUtil.registrar(manager, EventoAuditoriaUtil.getEventoAuditoriaCuota(idusuario, 'R', null, nuevaCuota));
                 resultGeneracion.generado = resultGeneracion.generado + 1;
             }
             if(cuota.codigoGrupo != null) await this.actualizarNumeracionCuotas(
@@ -264,7 +264,7 @@ export class CuotasService {
             const oldCuo = { ...cuo };
             cuo.nroCuota = i + 1;
             await manager.save(cuo);
-            await manager.save(this.getEventoAuditoria(Usuario.ID_USUARIO_SISTEMA, 'M', oldCuo, cuo));
+            await EventoAuditoriaUtil.registrar(manager, this.getEventoAuditoria(Usuario.ID_USUARIO_SISTEMA, 'M', oldCuo, cuo));
         }
         if(cuotasEnGrupo.length > 0){
             const grupo = await manager.getRepository(CuotaGrupo)
@@ -276,7 +276,7 @@ export class CuotasService {
             const oldGrupo = { ...grupo };
             grupo.totalCuotas = cuotasEnGrupo.length;
             await manager.save(grupo);
-            await manager.save(CuotaGrupo.getEventoAuditoria(Usuario.ID_USUARIO_SISTEMA, 'M', oldGrupo, grupo));
+            await EventoAuditoriaUtil.registrar(manager, CuotaGrupo.getEventoAuditoria(Usuario.ID_USUARIO_SISTEMA, 'M', oldGrupo, grupo));
         }
     }
 }

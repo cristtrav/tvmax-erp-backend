@@ -6,6 +6,7 @@ import { Servicio } from '@database/entity/servicio.entity';
 import { ServicioView } from '@database/view/servicio.view';
 import { EventoAuditoria } from '@database/entity/evento-auditoria.entity';
 import { CuotaView } from '@database/view/cuota.view';
+import { EventoAuditoriaUtil } from '@globalutil/evento-auditoria-util';
 
 @Injectable()
 export class ServiciosService {
@@ -73,7 +74,7 @@ export class ServiciosService {
 
         await this.datasource.manager.transaction(async (manager) => {
             await manager.save(s);
-            await manager.save(this.getEventoAuditoria(idusuario, 'R', null, s));
+            await EventoAuditoriaUtil.registrar(manager, this.getEventoAuditoria(idusuario, 'R', null, s));
         });
     }
 
@@ -82,7 +83,7 @@ export class ServiciosService {
             const oldServicio: Servicio = await this.servicioRepo.findOneByOrFail({ id: oldId });
             await manager.save(s);
             const newServicio: Servicio = await this.servicioRepo.findOneByOrFail({ id: s.id });
-            await manager.save(this.getEventoAuditoria(idusuario, 'M', oldServicio, newServicio))
+            await EventoAuditoriaUtil.registrar(manager, this.getEventoAuditoria(idusuario, 'M', oldServicio, newServicio))
             if (Number(oldId) !== s.id) await manager.remove(oldServicio);
         })
     }
@@ -98,7 +99,7 @@ export class ServiciosService {
 
         await this.datasource.transaction(async manager => {
             await manager.save(serv);
-            await manager.save(this.getEventoAuditoria(idusuario, 'E', oldServ, serv));
+            await EventoAuditoriaUtil.registrar(manager, this.getEventoAuditoria(idusuario, 'E', oldServ, serv));
         });
     }
 

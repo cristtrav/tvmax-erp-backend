@@ -5,6 +5,7 @@ import { Domicilio } from '@database/entity/domicilio.entity';
 import { Brackets, DataSource, Repository, SelectQueryBuilder } from 'typeorm';
 import { DomicilioView } from '@database/view/domicilio.view';
 import { EventoAuditoria } from '@database/entity/evento-auditoria.entity';
+import { EventoAuditoriaUtil } from '@globalutil/evento-auditoria-util';
 
 @Injectable()
 export class DomiciliosService {
@@ -82,7 +83,7 @@ export class DomiciliosService {
                 };
             }
             await manager.save(d);
-            await manager.save(this.getEventoAuditoria(idusuario, 'R', oldDomicilio, d));
+            await EventoAuditoriaUtil.registrar(manager, this.getEventoAuditoria(idusuario, 'R', oldDomicilio, d));
         });
     }
 
@@ -102,7 +103,7 @@ export class DomiciliosService {
                 }
             }
             await manager.save(d);
-            await manager.save(this.getEventoAuditoria(idusuario, 'M', oldDomicilio, d));
+            await EventoAuditoriaUtil.registrar(manager, this.getEventoAuditoria(idusuario, 'M', oldDomicilio, d));
             if(oldId != d.id) await manager.remove(oldDomicilio);
         });
     }
@@ -118,7 +119,7 @@ export class DomiciliosService {
 
         await this.datasource.transaction(async manager => {
             await manager.save(domicilio);
-            await manager.save(this.getEventoAuditoria(idusuario, 'E', oldDomicilio, domicilio));
+            await EventoAuditoriaUtil.registrar(manager, this.getEventoAuditoria(idusuario, 'E', oldDomicilio, domicilio));
         });
     }
 

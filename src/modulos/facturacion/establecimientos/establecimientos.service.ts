@@ -2,6 +2,7 @@ import { Establecimiento } from '@database/entity/facturacion/establecimiento.en
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { DataSource, Repository, SelectQueryBuilder } from 'typeorm';
+import { EventoAuditoriaUtil } from '@globalutil/evento-auditoria-util';
 
 @Injectable()
 export class EstablecimientosService {
@@ -32,7 +33,7 @@ export class EstablecimientosService {
 
     public async create(establecimiento: Establecimiento, idusuario: number){
         await this.datasource.transaction(async manager => {
-            await manager.save(Establecimiento.getEventoAuditoria(idusuario, 'R', null, establecimiento));
+            await EventoAuditoriaUtil.registrar(manager, Establecimiento.getEventoAuditoria(idusuario, 'R', null, establecimiento));
             await manager.save(establecimiento);
         })
     }
@@ -40,7 +41,7 @@ export class EstablecimientosService {
     public async edit(oldId: number, establecimiento: Establecimiento, idusuario: number){
         const oldEstablecimiento = await this.establecimientosRepo.findOneBy({ id: oldId });
         await this.datasource.transaction(async manager => {
-            await manager.save(Establecimiento.getEventoAuditoria(idusuario, 'M', oldEstablecimiento, establecimiento));
+            await EventoAuditoriaUtil.registrar(manager, Establecimiento.getEventoAuditoria(idusuario, 'M', oldEstablecimiento, establecimiento));
             await manager.save(establecimiento);
             if(oldId != establecimiento.id) await manager.remove(oldEstablecimiento);
         })
@@ -49,7 +50,7 @@ export class EstablecimientosService {
     public async delete(id: number, idusuario: number){
         const oldEstablecimiento = await this.establecimientosRepo.findOneByOrFail({ id });
         await this.datasource.transaction(async manager => {
-            await manager.save(Establecimiento.getEventoAuditoria(idusuario, 'E', oldEstablecimiento, null));
+            await EventoAuditoriaUtil.registrar(manager, Establecimiento.getEventoAuditoria(idusuario, 'E', oldEstablecimiento, null));
             await manager.remove(oldEstablecimiento);
         })
     }

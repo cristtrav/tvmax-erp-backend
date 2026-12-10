@@ -4,6 +4,7 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { DataSource, Repository, SelectQueryBuilder } from 'typeorm';
 import { Departamento } from '@database/entity/departamento.entity';
 import { EventoAuditoria } from '@database/entity/evento-auditoria.entity';
+import { EventoAuditoriaUtil } from '@globalutil/evento-auditoria-util';
 
 @Injectable()
 export class DepartamentosService {
@@ -55,7 +56,7 @@ export class DepartamentosService {
         }, HttpStatus.BAD_REQUEST);
 
         await this.dataSource.manager.transaction(async manager => {
-            await manager.save(this.getEventoAuditoria(idusuario, 'R', null, d));
+            await EventoAuditoriaUtil.registrar(manager, this.getEventoAuditoria(idusuario, 'R', null, d));
             await manager.save(d);
         });
     }
@@ -64,7 +65,7 @@ export class DepartamentosService {
         await this.dataSource.transaction(async manager => {
             const oldDepartamento: Departamento = await this.departamentoRepository.findOneByOrFail({ id: oldId });
             await manager.save(d);
-            await manager.save(this.getEventoAuditoria(idusuario, 'M', oldDepartamento, d));
+            await EventoAuditoriaUtil.registrar(manager, this.getEventoAuditoria(idusuario, 'M', oldDepartamento, d));
             if (oldId !== d.id) await manager.remove(oldDepartamento);
         });
     }
@@ -80,7 +81,7 @@ export class DepartamentosService {
 
         await this.dataSource.transaction(async manager => {
             await manager.save(dep);
-            await manager.save(this.getEventoAuditoria(idusuario, 'E', oldDep, dep));
+            await EventoAuditoriaUtil.registrar(manager, this.getEventoAuditoria(idusuario, 'E', oldDep, dep));
         });
     }
 }

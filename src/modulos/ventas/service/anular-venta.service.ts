@@ -38,7 +38,7 @@ export class AnularVentaService {
             venta.anulado = anulado;    
             await manager.save(venta);
             
-            await manager.save(EventoAuditoriaUtil.getEventoAuditoriaVenta(idusuario, 'M', oldVenta, venta));
+            await EventoAuditoriaUtil.registrar(manager, EventoAuditoriaUtil.getEventoAuditoriaVenta(idusuario, 'M', oldVenta, venta));
 
             for (let detalle of venta.detalles.filter(deta => deta.idcuota != null)) {
                 const cuota = await this.cuotaRepo.findOneByOrFail({ id: detalle.idcuota });
@@ -46,7 +46,7 @@ export class AnularVentaService {
                 cuota.pagado = !venta.anulado && venta.pagado ? true : await this.utilVentaSrv.pagoCuotaExists(detalle.idcuota, idventa);
                 if (cuota.pagado != oldCuota.pagado) {
                     await manager.save(cuota);
-                    await manager.save(EventoAuditoriaUtil.getEventoAuditoriaCuota(3, 'M', oldCuota, cuota))
+                    await EventoAuditoriaUtil.registrar(manager, EventoAuditoriaUtil.getEventoAuditoriaCuota(3, 'M', oldCuota, cuota))
                     if(cuota.codigoGrupo != null) await this.utilVentaSrv.actualizarCuotaGrupo(
                         cuota.codigoGrupo,
                         cuota.idsuscripcion,
