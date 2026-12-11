@@ -38,6 +38,7 @@ export class GenerarDteLotesService {
             ventasViewQuery = ventasViewQuery.andWhere(`venta.idestadodte = :idestadodte`, { idestadodte })
 
         const ventasView = await ventasViewQuery.getMany();
+        if(ventasView.length == 0) return 0;
         const ventas = await this.ventaRepo.createQueryBuilder('venta')
         .where('venta.id IN (:...ids)', { ids: ventasView.map(vw => vw.id)})
         .leftJoinAndSelect('venta.detalles', 'detalle', 'detalle.eliminado = FALSE')
