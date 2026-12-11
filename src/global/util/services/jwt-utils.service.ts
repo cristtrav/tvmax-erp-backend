@@ -16,6 +16,20 @@ export class JwtUtilsService {
         return Number(this.jwtSrv.decode(authToken)['sub']);
     }
 
+    /**
+     * Devuelve el `sub` de un token sin verificar la firma (puede ser falso).
+     * Usar solo para identificar al usuario en los logs de seguridad.
+     */
+    static decodeSubSinVerificar(jwtSrv: JwtService, token: string): number | string | null {
+        try {
+            const payload = jwtSrv.decode(token);
+            const sub = payload && typeof payload === 'object' ? payload['sub'] : null;
+            return sub ?? null;
+        } catch (e) {
+            return null;
+        }
+    }
+
     extractJwtSub(authStr: string): number{
         return Number(this.jwtSrv.decode(authStr.split(' ')[1])['sub']);
     }

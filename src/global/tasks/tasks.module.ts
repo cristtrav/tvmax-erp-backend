@@ -28,6 +28,7 @@ import { SifenUtilsModule } from '@modulos/sifen/sifen-utils/sifen-utils.module'
 import { CuotasModule } from '@modulos/cuotas/cuotas.module';
 import { EmailVerifierTaskService } from './email-verifier-task/email-verifier-task.service';
 import { EmailDesactivado } from '@database/entity/facturacion/email-desactivado.entity';
+import { PurgaLogsSeguridadTaskService } from './purga-logs-seguridad-task/purga-logs-seguridad-task.service';
 
 @Module({
   imports: [
@@ -62,6 +63,7 @@ import { EmailDesactivado } from '@database/entity/facturacion/email-desactivado
     EmailSenderTaskService,
     CuotasScheduleService,
     EmailVerifierTaskService,
+    PurgaLogsSeguridadTaskService,
   ]
 })
 export class TasksModule {}

@@ -55,6 +55,7 @@ import { CuotasGruposModule } from './modulos/cuotas-grupos/cuotas-grupos.module
 import { ClientesTipoModule } from '@modulos/clientes-tipo/clientes-tipo.module';
 import { AjustesExistenciasModule } from './modulos/depositos/ajustes-existencias/ajustes-existencias.module';
 import { GenerarDteLotesModule } from './modulos/generar-dte-lotes/generar-dte-lotes.module';
+import { LogsSeguridadModule } from './modulos/logs-seguridad/logs-seguridad.module';
 
 @Module({
   imports: [
@@ -118,7 +119,8 @@ import { GenerarDteLotesModule } from './modulos/generar-dte-lotes/generar-dte-l
     CuotasGruposModule,
     ClientesTipoModule,
     AjustesExistenciasModule,
-    GenerarDteLotesModule
+    GenerarDteLotesModule,
+    LogsSeguridadModule
   ],
   controllers: [AppController],
   providers: [

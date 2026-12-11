@@ -2,12 +2,22 @@ import { ArgumentsHost, ExceptionFilter, ForbiddenException, HttpException, Http
 import { Request, Response } from "express";
 import { EntityNotFoundError, QueryFailedError } from "typeorm";
 import { AppExceptionResponse } from "./app-exception-response.interface";
+import { SeguridadException } from "@auth/seguridad/seguridad.exception";
+import { TIPOS_EVENTO_SOBRE_RECURSO } from "@auth/seguridad/tipo-evento-seguridad";
 
 export class HttpExceptionFilter implements ExceptionFilter{
 
     private getExceptionResponse(exception, request: Request): AppExceptionResponse {
         let message: string = 'Ocurrió un error';
         let statusCode: number = HttpStatus.INTERNAL_SERVER_ERROR;
+        let codigo: string | undefined;
+        if(exception instanceof SeguridadException){
+            codigo = exception.codigo;
+            statusCode = exception.getStatus();
+            message = TIPOS_EVENTO_SOBRE_RECURSO.has(exception.codigo)
+                ? `No autorizado para ${this.getActionName(request.method, false)}: «${this.getResourceStr(request.path)}»`
+                : exception.message;
+        }else
         if(exception instanceof ForbiddenException){
             message = `No autorizado para ${this.getActionName(request.method, false)}: «${this.getResourceStr(request.path)}»`
             statusCode = HttpStatus.FORBIDDEN
@@ -39,11 +49,13 @@ export class HttpExceptionFilter implements ExceptionFilter{
         else {
             message = exception.toString();
         }
-        return {
+        const response: AppExceptionResponse = {
             error: `Error al ${this.getActionName(request.method, true)}`,
             message,
             statusCode
         };
+        if(codigo) response.codigo = codigo;
+        return response;
     }
 
     private getActionName(method: string, includeIcon: boolean): string{
@@ -65,8 +77,13 @@ export class HttpExceptionFilter implements ExceptionFilter{
         const response: Response = context.getResponse<Response>();
         const request: Request = context.getRequest<Request>();
 
-        console.log('Se capturo el error en el filter');
-        console.error(exception)
+        if(exception instanceof SeguridadException){
+            // Ya queda registrado en logs.evento_seguridad: no se imprime el stack.
+            console.log(`Error de seguridad ${exception.codigo}: ${request.method} ${request.originalUrl}`);
+        }else{
+            console.log('Se capturo el error en el filter');
+            console.error(exception)
+        }
         const exceptionResponse: AppExceptionResponse = this.getExceptionResponse(exception, request);
 
         response

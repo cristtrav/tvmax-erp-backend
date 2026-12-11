@@ -378,4 +378,9 @@ export class Permissions {
         ELIMINAR: 1405
     }
 
+    static readonly LOGSSEGURIDAD = {
+        ACCESOMODULO: 1500,
+        CONSULTAR: 1501
+    }
+
 }
