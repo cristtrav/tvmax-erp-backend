@@ -6,9 +6,11 @@ import { TablasAuditoriaList } from '@database/tablas-auditoria.list';
 import { ParticipanteView } from '@database/view/sorteos/participante.view';
 import { SorteoView } from '@database/view/sorteos/sorteo.view';
 import { EventoAuditoriaUtil } from '@globalutil/evento-auditoria-util';
-import { HttpException, HttpStatus, Injectable } from '@nestjs/common';
+import { HttpException, HttpStatus, Injectable, StreamableFile } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Brackets, DataSource, Repository, SelectQueryBuilder } from 'typeorm';
+import * as Excel from 'exceljs';
+import { Readable } from 'stream';
 
 @Injectable()
 export class SorteosService {
@@ -190,6 +192,39 @@ export class SorteosService {
 
     countParticipantesBySorteo(idsorteo: number, queries: QueriesType): Promise<number>{
         return this.getSelectQueryParticipantes({idsorteo, ...queries}).getCount();
+    }
+
+    async exportarParticipantesXlsx(idsorteo: number, queries: QueriesType): Promise<StreamableFile>{
+        const { limit, offset, ...filtros } = queries;
+        const participantes = await this.getSelectQueryParticipantes({...filtros, idsorteo}).getMany();
+
+        const workbook = new Excel.Workbook();
+        workbook.creator = 'TVMax ERP';
+        workbook.created = new Date();
+        workbook.modified = new Date();
+
+        const sheet = workbook.addWorksheet('Participantes');
+        sheet.columns = [
+            { header: 'Código', key: 'idcliente', width: 10 },
+            { header: 'Razón Social', key: 'cliente', width: 50 },
+            { header: 'Nro. Documento', key: 'ci', width: 18 }
+        ];
+        for(const participante of participantes){
+            sheet.addRow({
+                idcliente: participante.idcliente,
+                cliente: participante.cliente,
+                ci: participante.ci != null ? Number(participante.ci) : '(sin CI)'
+            });
+        }
+        sheet.getRow(1).font = { bold: true };
+        sheet.getColumn('ci').alignment = { horizontal: 'right' };
+
+        const buffer = await workbook.xlsx.writeBuffer();
+        const stream = Readable.from(buffer as any);
+        return new StreamableFile(stream, {
+            type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+            disposition: `attachment; filename="participantes-sorteo-${idsorteo}.xlsx"`
+        });
     }
     
     async deleteParticipante(idcliente: number, idsorteo: number){

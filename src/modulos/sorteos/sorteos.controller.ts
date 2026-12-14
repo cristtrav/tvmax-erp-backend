@@ -1,5 +1,5 @@
 import { HttpExceptionFilter } from '@globalfilter/http-exception.filter';
-import { Body, Controller, Delete, Get, Headers, Param, Post, Put, Query, UseFilters, UseGuards } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Headers, Param, Post, Put, Query, StreamableFile, UseFilters, UseGuards } from '@nestjs/common';
 import { SorteosService } from './sorteos.service';
 import { JwtUtilsService } from '@globalutil/services/jwt-utils.service';
 import { Sorteo } from '@database/entity/sorteos/sorteo.entity';
@@ -95,6 +95,15 @@ export class SorteosController {
         @Query() queries: QueriesType
     ): Promise<number>{
         return this.sorteosSrv.countParticipantesBySorteo(idsorteo, queries);
+    }
+
+    @Get(':id/participantes/exportar/xls')
+    @AllowedIn(Permissions.PARTICIPANTESSORTEOS.EXPORTARXLS)
+    exportarParticipantesXls(
+        @Param('id') idsorteo: number,
+        @Query() queries: QueriesType
+    ): Promise<StreamableFile>{
+        return this.sorteosSrv.exportarParticipantesXlsx(idsorteo, queries);
     }
 
     @Post()

@@ -184,7 +184,8 @@ export class Permissions {
         ACCESOMODULO: 440,
         CONSULTAR: 441,
         AGREGAR: 442,
-        ELIMINAR: 443
+        ELIMINAR: 443,
+        EXPORTARXLS: 444
     }
 
     static readonly PREMIOSSORTEOS = {
