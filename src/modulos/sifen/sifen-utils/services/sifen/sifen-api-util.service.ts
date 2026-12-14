@@ -15,6 +15,7 @@ import { SifenUtilService } from './sifen-util.service';
 import { ResultadoProcesamientoLoteType } from '../../types/lotes/resultado-procesamiento-lote.type';
 import { DteXmlStorageService } from '../dte/dte-xml-storage.service';
 import { EventoAuditoriaUtil } from '@globalutil/evento-auditoria-util';
+import { DTEInutilizacion } from '@database/entity/facturacion/dte-inutilizacion.entity';
 
 @Injectable()
 export class SifenApiUtilService {
@@ -105,6 +106,26 @@ export class SifenApiUtilService {
         cancelacion.envioCorrecto = true;
         cancelacion.observacion = this.sifenUtilSrv.getResumenEstadoApiEvento(response);
         await entityManager.save(cancelacion);
+    }
+
+    /**
+     * Envía a SIFEN el evento de inutilización (xml ya firmado en inutilizacion.xml).
+     * No modifica ni guarda el registro: devuelve si fue aprobado y el resumen de la respuesta.
+     * Lanza error si no se pudo comunicar con SIFEN o la respuesta no tiene el formato esperado.
+     */
+    public async enviarInutilizacion(inutilizacion: DTEInutilizacion): Promise<{ aprobado: boolean, resumen: string }>{
+        const response = await setApi.evento(
+            Number(inutilizacion.ideventoSifen),
+            inutilizacion.xml,
+            this.sifenUtilSrv.getAmbiente(),
+            this.sifenUtilSrv.getCertData().certFullPath,
+            this.sifenUtilSrv.getCertData().certPassword
+        );
+        const estado = this.sifenUtilSrv.getEstadoApiEvento(response);
+        return {
+            aprobado: `${estado}`.startsWith('Aprobado'),
+            resumen: this.sifenUtilSrv.getResumenEstadoApiEvento(response)
+        };
     }
 
     public async enviarLote(id: number){

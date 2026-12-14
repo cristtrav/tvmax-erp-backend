@@ -56,6 +56,7 @@ import { ClientesTipoModule } from '@modulos/clientes-tipo/clientes-tipo.module'
 import { AjustesExistenciasModule } from './modulos/depositos/ajustes-existencias/ajustes-existencias.module';
 import { GenerarDteLotesModule } from './modulos/generar-dte-lotes/generar-dte-lotes.module';
 import { LogsSeguridadModule } from './modulos/logs-seguridad/logs-seguridad.module';
+import { InutilizacionesModule } from './modulos/facturacion/inutilizaciones/inutilizaciones.module';
 
 @Module({
   imports: [
@@ -120,7 +121,8 @@ import { LogsSeguridadModule } from './modulos/logs-seguridad/logs-seguridad.mod
     ClientesTipoModule,
     AjustesExistenciasModule,
     GenerarDteLotesModule,
-    LogsSeguridadModule
+    LogsSeguridadModule,
+    InutilizacionesModule
   ],
   controllers: [AppController],
   providers: [

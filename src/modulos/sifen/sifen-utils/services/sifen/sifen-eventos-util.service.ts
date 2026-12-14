@@ -9,6 +9,15 @@ import xmlgen from 'facturacionelectronicapy-xmlgen';
 import xmlsign from 'facturacionelectronicapy-xmlsign';
 import { DteUtilsService } from '../dte/dte-utils.service';
 import { NotaCredito } from '@database/entity/facturacion/nota-credito.entity';
+import { DTEInutilizacion } from '@database/entity/facturacion/dte-inutilizacion.entity';
+import { TipoDocumentoType } from '@database/types/facturacion/tipo-documento.type';
+import { DETipoDocumentoType } from '../../types/dte/de-tipo-documento.type';
+
+const TIPO_DOCUMENTO_SIFEN: Record<TipoDocumentoType, DETipoDocumentoType> = {
+    FAC: 1,
+    NCR: 5,
+    NDE: 6
+};
 
 @Injectable()
 export class SifenEventosUtilService {
@@ -46,6 +55,20 @@ export class SifenEventosUtilService {
         const talonario = await this.talonarioViewRepo.findOneByOrFail({ id: nota.idtalonario });
         const documentoXML = await xmlgen.generateXMLEventoCancelacion(idevento, await this.dteUtilsSrv.getParams(talonario), data);
         return documentoXML;
+    }
+
+    public async getInutilizacion(idevento: number, inutilizacion: DTEInutilizacion): Promise<string>{
+        const data = {
+            timbrado: `${inutilizacion.nroTimbrado}`.padStart(8, '0'),
+            establecimiento: `${inutilizacion.codEstablecimiento}`.padStart(3, '0'),
+            punto: `${inutilizacion.codPuntoEmision}`.padStart(3, '0'),
+            desde: inutilizacion.nroDesde,
+            hasta: inutilizacion.nroHasta,
+            tipoDocumento: TIPO_DOCUMENTO_SIFEN[inutilizacion.tipoDocumento],
+            motivo: inutilizacion.motivo
+        };
+        const talonario = await this.talonarioViewRepo.findOneByOrFail({ id: inutilizacion.idtalonario });
+        return await xmlgen.generateXMLEventoInutilizacion(idevento, await this.dteUtilsSrv.getParams(talonario), data);
     }
 
     public async getEventoFirmado(xml: string): Promise<string>{

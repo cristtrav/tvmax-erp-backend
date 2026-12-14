@@ -384,4 +384,11 @@ export class Permissions {
         CONSULTAR: 1501
     }
 
+    static readonly INUTILIZACIONES = {
+        ACCESOMODULO: 1510,
+        ESCANEAR: 1511,
+        COMUNICAR: 1512,
+        DESCARTAR: 1513
+    }
+
 }
